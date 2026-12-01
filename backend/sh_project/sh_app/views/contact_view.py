@@ -62,3 +62,4 @@ def contact_view(request):
         notification.save()
         
         return Response({'message': 'Your message has been sent successfully.'}, status=status.HTTP_200_OK)
+    

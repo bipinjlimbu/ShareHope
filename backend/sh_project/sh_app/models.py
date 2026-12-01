@@ -29,6 +29,15 @@ class User(AbstractUser):
 
     def __str__(self):
         return self.username
+    
+class EmailVerification(models.Model):
+    email = models.EmailField(unique=True)
+    hashed_otp = models.CharField(max_length=128)
+    expires_at = models.DateTimeField()
+    is_used = models.BooleanField(default=False)
+
+    def __str__(self):
+        return f"Email Verification for {self.email}"
 
 class NGO(models.Model):
     class Status(models.TextChoices):
