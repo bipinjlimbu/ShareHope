@@ -1,9 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-
 import Image from "next/image";
-
 import { Bell } from "lucide-react";
 
 import type { AuthUser } from "@/types/auth";
@@ -15,7 +13,6 @@ import { getNotifications } from "@/services/notificationService";
 import { getAuthStatus } from "@/lib/authStatus";
 
 import LogoutButton from "@/components/main/LogoutButton";
-
 import NavbarDataFetchSkeleton from "@/components/skeleton/main/NavbarDataFetchSkeleton";
 
 import NavLogo from "@/images/NavLogo.png";
@@ -30,11 +27,8 @@ const links = [
 
 export default function Navbar() {
     const [menuOpen, setMenuOpen] = useState(false);
-
     const [user, setUser] = useState<AuthUser | null>(null);
-
     const [isCheckingAuth, setIsCheckingAuth] = useState(true);
-
     const [unreadCount, setUnreadCount] = useState(0);
 
     useEffect(() => {
@@ -95,6 +89,20 @@ export default function Navbar() {
             }
         }
 
+        function handleNotificationChange(event: Event) {
+            const customEvent = event as CustomEvent<{
+                unreadCount?: number;
+            }>;
+
+            if (typeof customEvent.detail?.unreadCount === "number") {
+                setUnreadCount(
+                    Math.max(0, customEvent.detail.unreadCount)
+                );
+            } else {
+                void syncUser();
+            }
+        }
+
         function handleAuthChange(event: Event) {
             const customEvent = event as CustomEvent<{
                 authenticated?: boolean;
@@ -134,6 +142,10 @@ export default function Navbar() {
 
         window.addEventListener("auth-change", handleAuthChange);
         window.addEventListener("storage", handleStorageChange);
+        window.addEventListener(
+            "notification-change",
+            handleNotificationChange
+        );
 
         return () => {
             active = false;
@@ -141,6 +153,10 @@ export default function Navbar() {
 
             window.removeEventListener("auth-change", handleAuthChange);
             window.removeEventListener("storage", handleStorageChange);
+            window.removeEventListener(
+                "notification-change",
+                handleNotificationChange
+            );
         };
     }, []);
 
