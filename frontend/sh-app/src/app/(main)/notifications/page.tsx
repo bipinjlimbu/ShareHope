@@ -57,6 +57,18 @@ function getErrorMessage(error: unknown): string {
     return "Something went wrong. Please try again.";
 }
 
+function publishUnreadCount(items: NotificationItem[]) {
+    const unreadCount = items.filter(
+        (notification) => !notification.is_read
+    ).length;
+
+    window.dispatchEvent(
+        new CustomEvent("notification-change", {
+            detail: { unreadCount },
+        })
+    );
+}
+
 function formatNotificationDate(dateString: string): string {
     const date = new Date(dateString);
     const now = new Date();
@@ -156,6 +168,7 @@ export default function NotificationsPage() {
             if (!mountedRef.current) return;
 
             setNotifications(response);
+            publishUnreadCount(response);
         } catch (error: unknown) {
             if (!mountedRef.current) return;
 
@@ -272,14 +285,14 @@ export default function NotificationsPage() {
                 );
             }
 
-            // Update the notification in the current page.
-            setNotifications((previous) =>
-                previous.map((item) =>
-                    item.id === notification.id
-                        ? { ...item, is_read: true }
-                        : item
-                )
+            const updatedNotifications = notifications.map((item) =>
+                item.id === notification.id
+                    ? { ...item, is_read: true }
+                    : item
             );
+
+            setNotifications(updatedNotifications);
+            publishUnreadCount(updatedNotifications);
 
             // Navigate after successfully marking it as read.
             router.push(href);
@@ -314,12 +327,15 @@ export default function NotificationsPage() {
             const markedAsRead =
                 response.message === "All notifications marked as read.";
 
-            setNotifications((previous) =>
-                previous.map((notification) => ({
+            const updatedNotifications = notifications.map(
+                (notification) => ({
                     ...notification,
                     is_read: markedAsRead,
-                }))
+                })
             );
+
+            setNotifications(updatedNotifications);
+            publishUnreadCount(updatedNotifications);
 
             showToast(
                 response.message || "Notification status updated successfully.",
@@ -367,16 +383,18 @@ export default function NotificationsPage() {
                 );
             }
 
-            setNotifications((previous) =>
-                previous.map((notification) =>
+            const updatedNotifications = notifications.map(
+                (notification) =>
                     notification.id === notificationId
                         ? {
                             ...notification,
                             is_read: markedAsRead,
                         }
                         : notification
-                )
             );
+
+            setNotifications(updatedNotifications);
+            publishUnreadCount(updatedNotifications);
 
             showToast(
                 response.message || "Notification status updated successfully.",
@@ -446,12 +464,13 @@ export default function NotificationsPage() {
                     deleteModal.notification.id
                 );
 
-                setNotifications((previous) =>
-                    previous.filter(
-                        (notification) =>
-                            notification.id !== deleteModal.notification.id
-                    )
+                const updatedNotifications = notifications.filter(
+                    (notification) =>
+                        notification.id !== deleteModal.notification.id
                 );
+
+                setNotifications(updatedNotifications);
+                publishUnreadCount(updatedNotifications);
 
                 showToast(
                     response.message || "Notification deleted successfully.",
@@ -461,6 +480,7 @@ export default function NotificationsPage() {
                 const response = await deleteAllNotifications();
 
                 setNotifications([]);
+                publishUnreadCount([]);
 
                 showToast(
                     response.message ||
