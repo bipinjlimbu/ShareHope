@@ -1,6 +1,6 @@
 from django.urls import path
 from .views.auth_view import register_view, login_view, refresh_token_view, logout_view, csrf_token_view, verify_otp_view, resend_reset_otp_view
-from .views.main_view import contact_view
+from .views.contact_view import contact_view
 from .views.profile_view import profile_view, verify_email_view, resend_otp_view
 from .views.user_view import user_view, user_detail_view
 from .views.ngo_view import ngo_by_user_view, ngo_view, ngo_detail_view, pending_ngo_change_view, pending_ngo_change_detail_view, ngo_staff_view, ngo_staff_detail_view, ngo_staff_invitation_view, ngo_staff_invitation_detail_view
