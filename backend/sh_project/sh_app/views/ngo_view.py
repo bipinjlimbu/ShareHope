@@ -722,6 +722,10 @@ def ngo_staff_invitation_detail_view(request, pk):
             )
             membership.save()
             
+            user = User.objects.get(id=invitation.user.id)
+            user.role = User.Role.NGO_STAFF
+            user.save()
+            
             notification = Notification.objects.create(
                 user=invitation.ngo.created_by,
                 type=Notification.NotificationType.USER,
