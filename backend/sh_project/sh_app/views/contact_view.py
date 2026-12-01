@@ -1,9 +1,10 @@
+from django.contrib.auth.hashers import make_password
+from django.utils import timezone
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
-from ..models import Notification, User
-from ..serializers import UserSerializer
+from ..models import Notification, User, EmailVerification
 from django.core.mail import send_mail
 from dotenv import load_dotenv
 import secrets
@@ -63,3 +64,35 @@ def contact_view(request):
         
         return Response({'message': 'Your message has been sent successfully.'}, status=status.HTTP_200_OK)
     
+@api_view(['POST'])
+@permission_classes([AllowAny])
+def verify_contact_email_view(request):
+    if request.method == 'POST':
+        email = request.data.get('email', '')
+        
+        email_pattern = r'^[\w\.-]+@[\w\.-]+\.\w+$'
+
+        if not email:
+            return Response({'email': 'Email is required.'}, status=status.HTTP_400_BAD_REQUEST)
+        if EmailVerification.objects.filter(email=email, expires_at__gt=timezone.now()).exists():
+            return Response({'email': 'An OTP has already been sent to this email. Please check your inbox.'}, status=status.HTTP_400_BAD_REQUEST)
+        elif not re.match(email_pattern, email):
+            return Response({'email': 'Invalid email format.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        otp = secrets.token_hex(3)
+        send_mail(
+            subject="Your OTP for Contact Form Verification",
+            message=f"Your OTP for verifying your email is: {otp}",
+            from_email=os.getenv('EMAIL_HOST_USER'),
+            recipient_list=[email],
+            fail_silently=False,
+        )
+
+        email_verification = EmailVerification.objects.create(
+            email=email,
+            hashed_otp=make_password(otp),
+            expires_at=timezone.now() + timezone.timedelta(minutes=10)
+        )
+        email_verification.save()
+        
+        return Response({'message': 'OTP has been sent to your email.'}, status=status.HTTP_200_OK)
