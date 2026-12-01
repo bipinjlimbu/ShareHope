@@ -1,4 +1,4 @@
-from django.contrib.auth.hashers import make_password
+from django.contrib.auth.hashers import make_password, check_password
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
@@ -64,7 +64,7 @@ def contact_view(request):
         
         return Response({'message': 'Your message has been sent successfully.'}, status=status.HTTP_200_OK)
     
-@api_view(['POST'])
+@api_view(['POST', 'PATCH'])
 @permission_classes([AllowAny])
 def verify_contact_email_view(request):
     if request.method == 'POST':
@@ -79,7 +79,7 @@ def verify_contact_email_view(request):
         elif not re.match(email_pattern, email):
             return Response({'email': 'Invalid email format.'}, status=status.HTTP_400_BAD_REQUEST)
 
-        otp = secrets.token_hex(3)
+        otp = f"{secrets.randbelow(1000000):06d}"
         send_mail(
             subject="Your OTP for Contact Form Verification",
             message=f"Your OTP for verifying your email is: {otp}",
@@ -96,3 +96,24 @@ def verify_contact_email_view(request):
         email_verification.save()
         
         return Response({'message': 'OTP has been sent to your email.'}, status=status.HTTP_200_OK)
+    
+    if request.method == 'PATCH':
+        email = request.data.get('email', '')
+        otp = request.data.get('otp', '')
+
+        if not email or not otp:
+            return Response({'error': 'Email and OTP are required.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            email_verification = EmailVerification.objects.get(email=email, expires_at__gt=timezone.now())
+        except EmailVerification.DoesNotExist:
+            return Response({'error': 'No valid OTP found for this email or it has expired.'}, status=status.HTTP_400_BAD_REQUEST)
+        
+        if not check_password(otp, email_verification.hashed_otp):
+            return Response({'error': 'Invalid OTP.'}, status=status.HTTP_400_BAD_REQUEST)
+        
+        email_verification.delete()
+        
+        request.session['contact_verified'] = True
+        
+        return Response({'message': 'Email verified successfully.'}, status=status.HTTP_200_OK)
