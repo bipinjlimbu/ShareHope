@@ -382,7 +382,44 @@ def campaign_detail_view(request, pk):
         send_email(subject, message, [ngo.email])
         
         return Response({'message': 'Campaign deleted successfully.'}, status=status.HTTP_200_OK)
-        
+    
+@api_view(['PUT'])
+@permission_classes([IsAuthenticated])
+def extend_end_date_view(request, pk):
+    try:
+        campaign = Campaign.objects.get(pk=pk)
+    except Campaign.DoesNotExist:
+        return Response({'error': 'Campaign not found.'}, status=status.HTTP_404_NOT_FOUND)
+    
+    if campaign.created_by != request.user and not request.user.is_staff:
+        return Response({'error': 'You do not have permission to extend the end date of this campaign.'}, status=status.HTTP_403_FORBIDDEN)
+    
+    new_end_date = request.data.get('new_end_date')
+    if not new_end_date:
+        return Response({'error': 'New end date is required.'}, status=status.HTTP_400_BAD_REQUEST)
+    
+    if new_end_date <= str(campaign.end_date):
+        return Response({'error': 'New end date must be after the current end date.'}, status=status.HTTP_400_BAD_REQUEST)
+    
+    campaign.end_date = new_end_date
+    campaign.save()
+    
+    ngo = campaign.ngo
+    
+    notification = Notification.objects.create(
+        user=ngo.created_by,
+        type=Notification.NotificationType.CAMPAIGN,
+        title='Campaign End Date Extended',
+        message=f'The end date for your campaign titled "{campaign.title}" has been extended to {new_end_date}.'
+    )
+    notification.save()
+    
+    subject = 'Campaign End Date Extended'
+    message = f'The end date for your campaign titled "{campaign.title}" has been extended to {new_end_date}.'
+    send_email(subject, message, [ngo.email])
+    
+    return Response({'message': 'Campaign end date extended successfully.'}, status=status.HTTP_200_OK)
+       
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def pending_campaign_change_view(request):
