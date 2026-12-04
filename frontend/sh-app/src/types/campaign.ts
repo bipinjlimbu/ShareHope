@@ -51,6 +51,10 @@ export interface CampaignStatusUpdatePayload {
     status: CampaignStatusUpdate;
 }
 
+export interface CampaignExtendEndDatePayload {
+    new_end_date: string;
+}
+
 export interface CampaignCreateResponse {
     message: string;
 }
@@ -60,6 +64,10 @@ export interface CampaignUpdateResponse {
 }
 
 export interface CampaignStatusUpdateResponse {
+    message: string;
+}
+
+export interface CampaignExtendEndDateResponse {
     message: string;
 }
 
@@ -88,6 +96,10 @@ export interface CampaignUpdateErrors {
 }
 
 export interface CampaignStatusUpdateErrors {
+    [key: string]: string | string[] | undefined;
+}
+
+export interface CampaignExtendEndDateErrors {
     [key: string]: string | string[] | undefined;
 }
 
@@ -132,6 +144,13 @@ export interface CampaignUpdateFormErrors {
     goal_quantity?: string;
     end_date?: string;
     campaign_image?: string;
+    non_field_errors?: string;
+    general?: string;
+    [key: string]: string | undefined;
+}
+
+export interface CampaignExtendEndDateFormErrors {
+    new_end_date?: string;
     non_field_errors?: string;
     general?: string;
     [key: string]: string | undefined;
