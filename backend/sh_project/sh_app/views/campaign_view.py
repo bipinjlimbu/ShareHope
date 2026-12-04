@@ -383,7 +383,7 @@ def campaign_detail_view(request, pk):
         
         return Response({'message': 'Campaign deleted successfully.'}, status=status.HTTP_200_OK)
     
-@api_view(['PUT'])
+@api_view(['PATCH'])
 @permission_classes([IsAuthenticated])
 def extend_end_date_view(request, pk):
     try:
