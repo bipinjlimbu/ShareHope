@@ -13,6 +13,9 @@ import type {
     CampaignStatusUpdatePayload,
     CampaignStatusUpdateResponse,
     CampaignStatusUpdateErrors,
+    CampaignExtendEndDatePayload,
+    CampaignExtendEndDateResponse,
+    CampaignExtendEndDateErrors,
     CampaignApproveResponse,
     CampaignApproveErrors,
     CampaignRejectResponse,
@@ -130,6 +133,20 @@ export async function updateCampaignStatus(
         })) as CampaignStatusUpdateResponse;
     } catch (error: unknown) {
         throw error as CampaignStatusUpdateErrors;
+    }
+}
+
+export async function extendCampaignEndDate(
+    id: number,
+    payload: CampaignExtendEndDatePayload
+): Promise<CampaignExtendEndDateResponse> {
+    try {
+        return (await authFetch(`/campaign/${id}/extend-end-date/`, {
+            method: "PATCH",
+            body: JSON.stringify(payload),
+        })) as CampaignExtendEndDateResponse;
+    } catch (error: unknown) {
+        throw error as CampaignExtendEndDateErrors;
     }
 }
 
