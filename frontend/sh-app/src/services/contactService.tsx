@@ -3,7 +3,7 @@ import type {
     ContactPayload,
     ContactResponse,
     ContactErrors,
-} from "@/types/main";
+} from "@/types/contact";
 
 export async function sendContactMessage(
     payload: ContactPayload

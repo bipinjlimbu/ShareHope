@@ -14,9 +14,9 @@ import {
 } from "lucide-react";
 import { getAuthStatus } from "@/lib/authStatus";
 import { getProfile } from "@/services/profileService";
-import { sendContactMessage } from "@/services/mainService";
+import { sendContactMessage } from "@/services/contactService";
 import { useToast } from "@/components/toast/ToastProvider";
-import type { ContactErrors } from "@/types/main";
+import type { ContactErrors } from "@/types/contact";
 import ContactSkeleton from "@/components/skeleton/main/ContactSkeleton";
 
 const contactDetails = [
