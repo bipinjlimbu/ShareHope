@@ -402,6 +402,7 @@ def extend_end_date_view(request, pk):
         return Response({'error': 'New end date must be after the current end date.'}, status=status.HTTP_400_BAD_REQUEST)
     
     campaign.end_date = new_end_date
+    campaign.status = Campaign.Status.ACTIVE
     campaign.save()
     
     ngo = campaign.ngo
