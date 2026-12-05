@@ -5,7 +5,7 @@ from .views.profile_view import profile_view, verify_email_view, resend_otp_view
 from .views.user_view import user_view, user_detail_view
 from .views.ngo_view import ngo_by_user_view, ngo_view, ngo_detail_view, pending_ngo_change_view, pending_ngo_change_detail_view, ngo_staff_view, ngo_staff_detail_view, ngo_staff_invitation_view, ngo_staff_invitation_detail_view
 from .views.campaign_view import campaign_view, campaign_detail_view, extend_end_date_view, pending_campaign_change_detail_view, pending_campaign_change_view
-from .views.donation_view import donation_view
+from .views.donation_view import donation_view, donation_detail_view
 from .views.testimonial_view import testimonial_view, testimonial_detail_view
 from .views.notification_view import notification_view, notification_detail_view
 
@@ -40,6 +40,7 @@ urlpatterns = [
     path('campaign/pending-change/', pending_campaign_change_view, name='pending_campaign_change'),
     path('campaign/pending-change/<int:pk>/', pending_campaign_change_detail_view, name='pending_campaign_change_detail'),
     path('donation/', donation_view, name='donation_list'),
+    path('donation/<int:pk>/', donation_detail_view, name='donation_detail'),
     path('testimonial/', testimonial_view, name='testimonial_list'),
     path('testimonial/<int:pk>/', testimonial_detail_view, name='testimonial_detail'),
     path('notification/', notification_view, name='notification_list'),
