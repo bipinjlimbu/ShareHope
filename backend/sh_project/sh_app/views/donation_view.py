@@ -4,7 +4,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from django.utils import timezone
 from PIL import Image
-from ..models import User, Donation, DonationItem, Campaign
+from ..models import User, Donation, DonationItem, Campaign, Notification
 from ..serializers import DonationSerializer
 from ..email_service import send_email
 import uuid
@@ -82,5 +82,33 @@ def donation_view(request):
             description = description
         )
         donation_item.save()
+        
+        if Donation.DonationType.FUND:
+            pass
+        elif Donation.DonationType.ITEM:
+            campaign.collected_quantity += quantity
+            campaign.save()
+            
+        send_email(
+            subject = 'Donation Submitted',
+            message = f'Thank you for your donation to {campaign.title}. Your reference number is {donation.reference_number}.',
+            recipient_list = [donor.email] if donor else []
+        )
+        
+        notification = Notification.objects.create(
+            user = donor,
+            title = 'Donation Submitted',
+            message = f'Thank you for your donation to {campaign.title}. Your reference number is {donation.reference_number}.',
+            notification_type = Notification.NotificationType.DONATION
+        )
+        notification.save()
+        
+        notification_admin = Notification.objects.create(
+            user = User.objects.filter(is_superuser=True).first(),
+            title = 'New Donation Submitted',
+            message = f'A new donation has been submitted to {campaign.title}. Reference number: {donation.reference_number}.',
+            notification_type = Notification.NotificationType.DONATION
+        )
+        notification_admin.save()
         
         return Response({'message': 'Donation submitted successfully.'}, status=status.HTTP_201_CREATED)
