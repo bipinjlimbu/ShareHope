@@ -112,3 +112,15 @@ def donation_view(request):
         notification_admin.save()
         
         return Response({'message': 'Donation submitted successfully.'}, status=status.HTTP_201_CREATED)
+    
+@api_view(['GET'])
+@permission_classes([AllowAny])
+def donation_detail_view(request, pk):
+    try:
+        donation = Donation.objects.get(pk=pk)
+    except Donation.DoesNotExist:
+        return Response({'error': 'Donation not found.'}, status=status.HTTP_404_NOT_FOUND)
+    
+    if request.method == 'GET':
+        serializer = DonationSerializer(donation)
+        return Response(serializer.data, status=status.HTTP_200_OK)
