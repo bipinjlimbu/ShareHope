@@ -208,11 +208,15 @@ class Donation(models.Model):
         return str(self.reference_number)
 
 class DonationItem(models.Model):
+    class ItemCondition(models.TextChoices):
+        NEW = "NEW", "New"
+        USED = "USED", "Used"
+        
     donation = models.ForeignKey(Donation, on_delete=models.CASCADE, related_name="items")
     item_name = models.CharField(max_length=150)
     quantity = models.PositiveIntegerField(validators=[MinValueValidator(1)])
     unit = models.CharField(max_length=30, default="piece")
-    condition = models.CharField(max_length=100, blank=True)
+    condition = models.CharField(max_length=10, choices=ItemCondition.choices)
     description = models.TextField(blank=True)
 
     def __str__(self):
@@ -228,7 +232,6 @@ class Payment(models.Model):
     donation = models.ForeignKey(Donation, on_delete=models.PROTECT, related_name="payments")
     amount = models.DecimalField(max_digits=12, decimal_places=2, validators=[MinValueValidator(0)])
     currency = models.CharField(max_length=3, default="NPR")
-    payment_method = models.CharField(max_length=50, default="CASH")
     transaction_id = models.CharField(max_length=200, blank=True)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
     paid_at = models.DateTimeField(null=True, blank=True)
@@ -240,7 +243,6 @@ class Payment(models.Model):
 class DonationVerification(models.Model):
     class Result(models.TextChoices):
         RECEIVED = "RECEIVED", "Received"
-        PARTIAL = "PARTIAL", "Partially Received"
         NOT_RECEIVED = "NOT_RECEIVED", "Not Received"
         DAMAGED = "DAMAGED", "Damaged"
 
