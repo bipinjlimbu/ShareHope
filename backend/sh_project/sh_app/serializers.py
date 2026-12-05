@@ -114,13 +114,26 @@ class PendingCampaignChangeSerializer(serializers.ModelSerializer):
         fields = '__all__'
         
 class DonationSerializer(serializers.ModelSerializer):
-    user = serializers.SerializerMethodField()
+    donor = serializers.SerializerMethodField()
+    campaign = serializers.SerializerMethodField()
+    items = serializers.SerializerMethodField()
+
+    def get_donor(self, obj):
+        return UserSerializer(obj.donor).data
     
-    def get_user(self, obj):
-        return UserSerializer(obj.user).data
+    def get_campaign(self, obj):
+        return CampaignSerializer(obj.campaign).data
+    
+    def get_items(self, obj):
+        return DonationItemSerializer(obj.items, many=True).data
     
     class Meta:
         model = Donation
+        fields = '__all__'
+        
+class DonationItemSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = DonationItem
         fields = '__all__'
         
 class TestimonialSerializer(serializers.ModelSerializer):
