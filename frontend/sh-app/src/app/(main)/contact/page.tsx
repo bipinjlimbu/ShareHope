@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ClipboardEvent, type KeyboardEvent } from "react";
 import Link from "next/link";
 import {
     ArrowRight,
@@ -14,9 +14,16 @@ import {
 } from "lucide-react";
 import { getAuthStatus } from "@/lib/authStatus";
 import { getProfile } from "@/services/profileService";
-import { sendContactMessage } from "@/services/contactService";
+import {
+    sendContactMessage,
+    sendContactVerificationOTP,
+    verifyContactEmailOTP,
+} from "@/services/contactService";
 import { useToast } from "@/components/toast/ToastProvider";
-import type { ContactErrors } from "@/types/contact";
+import type {
+    ContactErrors,
+    ContactEmailVerificationErrors,
+} from "@/types/contact";
 import ContactSkeleton from "@/components/skeleton/main/ContactSkeleton";
 
 const contactDetails = [
@@ -63,6 +70,14 @@ export default function ContactPage() {
     const [isProfileLoading, setIsProfileLoading] = useState(true);
     const [isSubmitting, setIsSubmitting] = useState(false);
 
+    const [isEmailVerified, setIsEmailVerified] = useState(false);
+    const [isSendingOTP, setIsSendingOTP] = useState(false);
+    const [isVerifyingOTP, setIsVerifyingOTP] = useState(false);
+    const [isOTPSent, setIsOTPSent] = useState(false);
+    const [otp, setOtp] = useState("");
+
+    const otpRefs = useRef<(HTMLInputElement | null)[]>([]);
+
     const [formData, setFormData] = useState({
         name: "",
         email: "",
@@ -75,11 +90,16 @@ export default function ContactPage() {
         if (!getAuthStatus()) {
             setIsAuthenticated(false);
             setIsAdmin(false);
+            setIsEmailVerified(false);
+            setIsOTPSent(false);
+            setOtp("");
+
             setFormData({
                 name: "",
                 email: "",
                 message: "",
             });
+
             setIsProfileLoading(false);
             return;
         }
@@ -98,13 +118,23 @@ export default function ContactPage() {
                 .join(" ")
                 .trim();
 
+            const userEmail = user.email || "";
+
             setFormData((previous) => ({
                 ...previous,
                 name: fullName || user.username || "",
-                email: user.email || "",
+                email: userEmail,
             }));
+
+            setIsEmailVerified(
+                user.is_verified === true && !!userEmail
+            );
+
+            setIsOTPSent(false);
+            setOtp("");
         } catch {
             setIsAdmin(false);
+            setIsEmailVerified(false);
         } finally {
             setIsProfileLoading(false);
         }
@@ -124,6 +154,12 @@ export default function ContactPage() {
         };
     }, [loadProfile]);
 
+    useEffect(() => {
+        if (isOTPSent && !isEmailVerified) {
+            otpRefs.current[0]?.focus();
+        }
+    }, [isOTPSent, isEmailVerified]);
+
     const handleChange = (
         field: keyof typeof formData,
         value: string
@@ -137,10 +173,174 @@ export default function ContactPage() {
             ...previous,
             [field]: undefined,
         }));
+
+        if (field === "email") {
+            setIsEmailVerified(false);
+            setIsOTPSent(false);
+            setOtp("");
+        }
+    };
+
+    const handleOTPChange = (index: number, value: string) => {
+        const digit = value.replace(/\D/g, "").slice(-1);
+
+        const updatedOTP = otp.split("");
+        updatedOTP[index] = digit;
+
+        const nextOTP = Array.from({ length: 6 }, (_, i) =>
+            updatedOTP[i] || ""
+        ).join("");
+
+        setOtp(nextOTP);
+
+        if (digit && index < 5) {
+            otpRefs.current[index + 1]?.focus();
+        }
+    };
+
+    const handleOTPPaste = (
+        event: ClipboardEvent<HTMLInputElement>
+    ) => {
+        event.preventDefault();
+
+        const pastedOTP = event.clipboardData
+            .getData("text")
+            .replace(/\D/g, "")
+            .slice(0, 6);
+
+        setOtp(pastedOTP);
+
+        const nextIndex = Math.min(pastedOTP.length, 5);
+        otpRefs.current[nextIndex]?.focus();
+    };
+
+    const handleOTPKeyDown = (
+        index: number,
+        event: KeyboardEvent<HTMLInputElement>
+    ) => {
+        if (
+            event.key === "Backspace" &&
+            !otp[index] &&
+            index > 0
+        ) {
+            otpRefs.current[index - 1]?.focus();
+        }
+
+        if (event.key === "ArrowLeft" && index > 0) {
+            otpRefs.current[index - 1]?.focus();
+        }
+
+        if (event.key === "ArrowRight" && index < 5) {
+            otpRefs.current[index + 1]?.focus();
+        }
+    };
+
+    const handleSendOTP = async () => {
+        if (!formData.email) {
+            setErrors((previous) => ({
+                ...previous,
+                email: "Email is required.",
+            }));
+            return;
+        }
+
+        setIsSendingOTP(true);
+
+        try {
+            const response = await sendContactVerificationOTP({
+                email: formData.email,
+            });
+
+            if (response.message === "Email is already verified.") {
+                setIsEmailVerified(true);
+                setIsOTPSent(false);
+                setOtp("");
+
+                showToast(response.message, "success");
+            } else {
+                setIsOTPSent(true);
+                setOtp("");
+
+                showToast(
+                    response.message || "OTP has been sent to your email.",
+                    "success"
+                );
+            }
+        } catch (error: unknown) {
+            const response = error as ContactEmailVerificationErrors;
+
+            const errorMessage =
+                response.email ||
+                response.error ||
+                response.general ||
+                "Unable to send OTP. Please try again.";
+
+            if (
+                /already\s+(been\s+)?sent|active\s+otp|otp.*already\s+exists/i.test(
+                    errorMessage
+                )
+            ) {
+                setIsOTPSent(true);
+                setOtp("");
+
+                showToast(
+                    "An OTP has already been sent. Please check your email and enter the verification code.",
+                    "success"
+                );
+            } else {
+                showToast(errorMessage, "error");
+            }
+        } finally {
+            setIsSendingOTP(false);
+        }
+    };
+
+    const handleVerifyOTP = async () => {
+        if (otp.length !== 6) {
+            showToast("Please enter the complete 6-digit OTP.", "error");
+            return;
+        }
+
+        setIsVerifyingOTP(true);
+
+        try {
+            const response = await verifyContactEmailOTP({
+                email: formData.email,
+                otp,
+            });
+
+            setIsEmailVerified(true);
+            setIsOTPSent(false);
+            setOtp("");
+
+            showToast(
+                response.message || "Email verified successfully.",
+                "success"
+            );
+        } catch (error: unknown) {
+            const response = error as ContactEmailVerificationErrors;
+
+            showToast(
+                response.error ||
+                response.general ||
+                "Invalid OTP. Please try again.",
+                "error"
+            );
+        } finally {
+            setIsVerifyingOTP(false);
+        }
     };
 
     const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
+
+        if (!isEmailVerified) {
+            showToast(
+                "Please verify your email before submitting the contact form.",
+                "error"
+            );
+            return;
+        }
 
         setIsSubmitting(true);
         setErrors({});
@@ -157,6 +357,10 @@ export default function ContactPage() {
                 ...previous,
                 message: "",
             }));
+
+            setIsEmailVerified(false);
+            setIsOTPSent(false);
+            setOtp("");
         } catch (error: unknown) {
             const response = error as ContactErrors;
             const fieldErrors: ContactErrors = {};
@@ -318,6 +522,7 @@ export default function ContactPage() {
                             <p className="text-sm font-semibold">
                                 Prefer exploring first?
                             </p>
+
                             <Link
                                 href="/campaigns/"
                                 className="mt-2 inline-flex items-center gap-2 text-sm font-semibold text-[#29904C] transition hover:gap-3"
@@ -381,15 +586,16 @@ export default function ContactPage() {
                         <div className="border border-[#E4E9DF] bg-white p-6 shadow-[0_12px_50px_rgba(24,59,42,0.04)] sm:p-10 lg:p-12">
                             <div className="mb-9">
                                 <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#29904C]">
-                                    Send a message
+                                    Get in touch
                                 </p>
+
                                 <h2 className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">
-                                    How can we help?
+                                    Send us a message.
                                 </h2>
+
                                 <p className="mt-3 text-sm leading-7 text-[#7B897E]">
-                                    {isAuthenticated
-                                        ? "Your profile details have been filled in. You can edit them before sending."
-                                        : "Fill in the details below and our team will get back to you."}
+                                    Have a question or need assistance? Fill out the form
+                                    below and our team will get back to you.
                                 </p>
                             </div>
 
@@ -406,6 +612,7 @@ export default function ContactPage() {
                                         >
                                             Full name
                                         </label>
+
                                         <input
                                             id="name"
                                             name="name"
@@ -421,6 +628,7 @@ export default function ContactPage() {
                                             }
                                             className="w-full border border-[#E2E8DE] bg-[#FFFCF6] px-4 py-3.5 text-sm outline-none transition placeholder:text-[#A4AEA5] focus:border-[#29904C] focus:ring-2 focus:ring-[#29904C]/10"
                                         />
+
                                         {errors.name && (
                                             <p
                                                 id="name-error"
@@ -438,6 +646,7 @@ export default function ContactPage() {
                                         >
                                             Email address
                                         </label>
+
                                         <input
                                             id="email"
                                             name="email"
@@ -453,6 +662,7 @@ export default function ContactPage() {
                                             }
                                             className="w-full border border-[#E2E8DE] bg-[#FFFCF6] px-4 py-3.5 text-sm outline-none transition placeholder:text-[#A4AEA5] focus:border-[#29904C] focus:ring-2 focus:ring-[#29904C]/10"
                                         />
+
                                         {errors.email && (
                                             <p
                                                 id="email-error"
@@ -464,50 +674,175 @@ export default function ContactPage() {
                                     </div>
                                 </div>
 
-                                <div>
-                                    <label
-                                        htmlFor="message"
-                                        className="mb-2 block text-sm font-semibold"
-                                    >
-                                        Your message
-                                    </label>
-                                    <textarea
-                                        id="message"
-                                        name="message"
-                                        rows={6}
-                                        value={formData.message}
-                                        onChange={(event) =>
-                                            handleChange("message", event.target.value)
-                                        }
-                                        placeholder="Write your message here..."
-                                        aria-invalid={!!errors.message}
-                                        aria-describedby={
-                                            errors.message ? "message-error" : undefined
-                                        }
-                                        className="w-full resize-y border border-[#E2E8DE] bg-[#FFFCF6] px-4 py-3.5 text-sm outline-none transition placeholder:text-[#A4AEA5] focus:border-[#29904C] focus:ring-2 focus:ring-[#29904C]/10"
-                                    />
-                                    {errors.message && (
-                                        <p
-                                            id="message-error"
-                                            className="mt-2 text-xs text-red-600"
+                                {!isEmailVerified && (
+                                    <div className="border-t border-[#E8EDE5] pt-6">
+                                        <div className="mb-5 flex items-start gap-3">
+                                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E5F2E1] text-[#166534]">
+                                                <Mail size={19} />
+                                            </div>
+
+                                            <div>
+                                                <p className="text-sm font-semibold">
+                                                    Verify your email address
+                                                </p>
+                                                <p className="mt-1 text-xs leading-6 text-[#7B897E]">
+                                                    Verify your email to unlock the message
+                                                    field and submit your contact request.
+                                                </p>
+                                            </div>
+                                        </div>
+
+                                        {!isOTPSent ? (
+                                            <button
+                                                type="button"
+                                                onClick={handleSendOTP}
+                                                disabled={isSendingOTP || !formData.email}
+                                                className="inline-flex w-full items-center justify-center gap-3 bg-[#166534] px-7 py-4 text-sm font-semibold text-white transition hover:bg-[#14532D] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+                                            >
+                                                {isSendingOTP
+                                                    ? "Sending OTP..."
+                                                    : "Send verification code"}
+                                                <ArrowRight size={17} />
+                                            </button>
+                                        ) : (
+                                            <div className="space-y-5">
+                                                <div>
+                                                    <label className="mb-3 block text-sm font-semibold">
+                                                        Enter 6-digit verification code
+                                                    </label>
+
+                                                    <div className="flex max-w-[360px] gap-2 sm:gap-3">
+                                                        {Array.from(
+                                                            { length: 6 },
+                                                            (_, index) => (
+                                                                <input
+                                                                    key={index}
+                                                                    ref={(element) => {
+                                                                        otpRefs.current[index] =
+                                                                            element;
+                                                                    }}
+                                                                    type="text"
+                                                                    inputMode="numeric"
+                                                                    autoComplete={
+                                                                        index === 0
+                                                                            ? "one-time-code"
+                                                                            : "off"
+                                                                    }
+                                                                    maxLength={1}
+                                                                    value={otp[index] || ""}
+                                                                    onChange={(event) =>
+                                                                        handleOTPChange(
+                                                                            index,
+                                                                            event.target.value
+                                                                        )
+                                                                    }
+                                                                    onKeyDown={(event) =>
+                                                                        handleOTPKeyDown(
+                                                                            index,
+                                                                            event
+                                                                        )
+                                                                    }
+                                                                    onPaste={handleOTPPaste}
+                                                                    aria-label={`OTP digit ${index + 1}`}
+                                                                    className="h-12 min-w-0 flex-1 border border-[#DCE5D8] bg-[#FFFCF6] text-center text-lg font-semibold text-[#183B2A] outline-none transition focus:border-[#29904C] focus:ring-2 focus:ring-[#29904C]/10 sm:h-14"
+                                                                />
+                                                            )
+                                                        )}
+                                                    </div>
+                                                </div>
+
+                                                <div className="flex flex-wrap gap-3">
+                                                    <button
+                                                        type="button"
+                                                        onClick={handleVerifyOTP}
+                                                        disabled={
+                                                            isVerifyingOTP || otp.length !== 6
+                                                        }
+                                                        className="inline-flex w-full items-center justify-center gap-3 bg-[#166534] px-7 py-4 text-sm font-semibold text-white transition hover:bg-[#14532D] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+                                                    >
+                                                        {isVerifyingOTP
+                                                            ? "Verifying..."
+                                                            : "Verify email"}
+                                                        <ShieldCheck size={17} />
+                                                    </button>
+
+                                                    <button
+                                                        type="button"
+                                                        disabled
+                                                        className="inline-flex w-full items-center justify-center gap-3 border border-[#166534] px-7 py-4 text-sm font-semibold text-[#166534] opacity-50 cursor-not-allowed sm:w-auto"
+                                                    >
+                                                        Resend OTP
+                                                        <Mail size={17} />
+                                                    </button>
+                                                </div>
+
+                                                <p className="text-xs leading-6 text-[#929D93]">
+                                                    The verification code expires after 10
+                                                    minutes.
+                                                </p>
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
+
+                                {isEmailVerified && (
+                                    <>
+                                        <div>
+                                            <label
+                                                htmlFor="message"
+                                                className="mb-2 block text-sm font-semibold"
+                                            >
+                                                Your message
+                                            </label>
+
+                                            <textarea
+                                                id="message"
+                                                name="message"
+                                                rows={6}
+                                                value={formData.message}
+                                                onChange={(event) =>
+                                                    handleChange(
+                                                        "message",
+                                                        event.target.value
+                                                    )
+                                                }
+                                                placeholder="Write your message here..."
+                                                aria-invalid={!!errors.message}
+                                                aria-describedby={
+                                                    errors.message
+                                                        ? "message-error"
+                                                        : undefined
+                                                }
+                                                className="w-full resize-y border border-[#E2E8DE] bg-[#FFFCF6] px-4 py-3.5 text-sm outline-none transition placeholder:text-[#A4AEA5] focus:border-[#29904C] focus:ring-2 focus:ring-[#29904C]/10"
+                                            />
+
+                                            {errors.message && (
+                                                <p
+                                                    id="message-error"
+                                                    className="mt-2 text-xs text-red-600"
+                                                >
+                                                    {errors.message}
+                                                </p>
+                                            )}
+                                        </div>
+
+                                        <button
+                                            type="submit"
+                                            disabled={isSubmitting}
+                                            className="inline-flex w-full items-center justify-center gap-3 bg-[#166534] px-7 py-4 text-sm font-semibold text-white transition hover:bg-[#14532D] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
                                         >
-                                            {errors.message}
+                                            {isSubmitting
+                                                ? "Sending..."
+                                                : "Send message"}
+                                            <Send size={16} />
+                                        </button>
+
+                                        <p className="text-xs leading-6 text-[#929D93]">
+                                            Your message will be sent to the ShareHope
+                                            support team.
                                         </p>
-                                    )}
-                                </div>
-
-                                <button
-                                    type="submit"
-                                    disabled={isSubmitting}
-                                    className="inline-flex w-full items-center justify-center gap-3 bg-[#166534] px-7 py-4 text-sm font-semibold text-white transition hover:bg-[#14532D] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
-                                >
-                                    {isSubmitting ? "Sending..." : "Send message"}
-                                    <Send size={16} />
-                                </button>
-
-                                <p className="text-xs leading-6 text-[#929D93]">
-                                    Your message will be sent to the ShareHope support team.
-                                </p>
+                                    </>
+                                )}
                             </form>
                         </div>
                     )}
@@ -520,9 +855,11 @@ export default function ContactPage() {
                         <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#29904C]">
                             Common questions
                         </p>
+
                         <h2 className="mt-5 text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">
                             Before you reach out.
                         </h2>
+
                         <p className="mt-5 max-w-sm text-sm leading-7 text-[#718075]">
                             You might find the answer to your question here.
                         </p>
@@ -538,10 +875,12 @@ export default function ContactPage() {
                                         </span>
                                         {faq.question}
                                     </span>
+
                                     <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#C9D9C7] text-[#166534] transition group-open:rotate-45">
                                         <span className="text-xl font-light">+</span>
                                     </span>
                                 </summary>
+
                                 <p className="ml-10 mt-5 max-w-2xl text-sm leading-7 text-[#718075]">
                                     {faq.answer}
                                 </p>
@@ -555,9 +894,11 @@ export default function ContactPage() {
                 <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#B9D9B9]">
                     Make a difference
                 </p>
+
                 <h2 className="mx-auto mt-5 max-w-2xl font-serif text-3xl leading-tight sm:text-4xl lg:text-5xl">
                     Good things happen when people come together.
                 </h2>
+
                 <Link
                     href="/campaigns/"
                     className="mt-8 inline-flex items-center gap-3 border border-white/40 px-7 py-3.5 text-sm font-semibold transition hover:bg-white hover:text-[#164B2D]"
