@@ -13,10 +13,6 @@ import re
 @permission_classes([IsAuthenticated])
 def donation_view(request):
     if request.method == 'GET':
-        user = request.user
-        if not user.is_verified:
-            return Response({'error': 'Email verification is required to access donation information.'}, status=status.HTTP_403_FORBIDDEN)
-
-        donations = Donation.objects.filter(donor=user)
+        donations = Donation.objects.all()
         serializer = DonationSerializer(donations, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
