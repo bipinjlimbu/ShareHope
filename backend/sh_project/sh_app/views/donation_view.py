@@ -48,7 +48,7 @@ def donation_view(request):
             if not unit:
                 errors['unit'] = 'Unit is required for item donations.'
                 
-            if condition not in [Donation.ItemCondition.NEW, Donation.ItemCondition.USED]:
+            if condition not in [DonationItem.ItemCondition.NEW, DonationItem.ItemCondition.USED]:
                 errors['condition'] = 'Invalid item condition.'
                 
         elif donation_type == Donation.DonationType.FUND:
