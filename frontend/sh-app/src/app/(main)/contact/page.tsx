@@ -18,6 +18,7 @@ import {
     sendContactMessage,
     sendContactVerificationOTP,
     verifyContactEmailOTP,
+    resendContactVerificationOTP,
 } from "@/services/contactService";
 import { useToast } from "@/components/toast/ToastProvider";
 import type {
@@ -72,6 +73,7 @@ export default function ContactPage() {
 
     const [isEmailVerified, setIsEmailVerified] = useState(false);
     const [isSendingOTP, setIsSendingOTP] = useState(false);
+    const [isResendingOTP, setIsResendingOTP] = useState(false);
     const [isVerifyingOTP, setIsVerifyingOTP] = useState(false);
     const [isOTPSent, setIsOTPSent] = useState(false);
     const [otp, setOtp] = useState("");
@@ -292,6 +294,43 @@ export default function ContactPage() {
             }
         } finally {
             setIsSendingOTP(false);
+        }
+    };
+
+    const handleResendOTP = async () => {
+        if (!formData.email) {
+            setErrors((previous) => ({
+                ...previous,
+                email: "Email is required.",
+            }));
+            return;
+        }
+
+        setIsResendingOTP(true);
+
+        try {
+            const response = await resendContactVerificationOTP({
+                email: formData.email,
+            });
+
+            setOtp("");
+
+            showToast(
+                response.message || "A new OTP has been sent to your email.",
+                "success"
+            );
+        } catch (error: unknown) {
+            const response = error as ContactEmailVerificationErrors;
+
+            showToast(
+                response.email ||
+                response.error ||
+                response.general ||
+                "Unable to resend OTP. Please try again.",
+                "error"
+            );
+        } finally {
+            setIsResendingOTP(false);
         }
     };
 
@@ -756,7 +795,9 @@ export default function ContactPage() {
                                                         type="button"
                                                         onClick={handleVerifyOTP}
                                                         disabled={
-                                                            isVerifyingOTP || otp.length !== 6
+                                                            isVerifyingOTP ||
+                                                            isResendingOTP ||
+                                                            otp.length !== 6
                                                         }
                                                         className="inline-flex w-full items-center justify-center gap-3 bg-[#166534] px-7 py-4 text-sm font-semibold text-white transition hover:bg-[#14532D] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
                                                     >
@@ -768,10 +809,18 @@ export default function ContactPage() {
 
                                                     <button
                                                         type="button"
-                                                        disabled
-                                                        className="inline-flex w-full items-center justify-center gap-3 border border-[#166534] px-7 py-4 text-sm font-semibold text-[#166534] opacity-50 cursor-not-allowed sm:w-auto"
+                                                        onClick={handleResendOTP}
+                                                        disabled={
+                                                            isResendingOTP ||
+                                                            isVerifyingOTP ||
+                                                            isSendingOTP ||
+                                                            !formData.email
+                                                        }
+                                                        className="inline-flex w-full items-center justify-center gap-3 border border-[#166534] px-7 py-4 text-sm font-semibold text-[#166534] transition hover:bg-[#E5F2E1] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
                                                     >
-                                                        Resend OTP
+                                                        {isResendingOTP
+                                                            ? "Resending..."
+                                                            : "Resend OTP"}
                                                         <Mail size={17} />
                                                     </button>
                                                 </div>
