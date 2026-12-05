@@ -1,8 +1,10 @@
+
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
     CalendarDays,
+    CalendarPlus,
     CheckCircle2,
     Clock3,
     Coins,
@@ -33,6 +35,7 @@ import CampaignDetailsModal from "@/components/dashboard/CampaignDetailsModal";
 import CampaignsSkeleton from "@/components/skeleton/ngo-admin-dashboard/CampaignsSkeleton";
 import CreateCampaignForm from "@/components/form/CreateCampaignForm";
 import EditCampaignForm from "@/components/form/EditCampaignForm";
+import ExtendCampaignForm from "@/components/form/ExtendCampaignForm";
 import ConfirmationModal from "@/components/common/ConfirmationModal";
 import { useToast } from "@/components/toast/ToastProvider";
 
@@ -328,6 +331,9 @@ export default function NGOCampaignsPage() {
     const [campaignToEdit, setCampaignToEdit] = useState<Campaign | null>(
         null
     );
+    const [campaignToExtend, setCampaignToExtend] = useState<Campaign | null>(
+        null
+    );
     const [campaignToDelete, setCampaignToDelete] = useState<Campaign | null>(
         null
     );
@@ -340,7 +346,6 @@ export default function NGOCampaignsPage() {
         setError(null);
 
         try {
-            // Get the currently authenticated user's profile.
             const profileResponse = await getProfile();
             const profileId = profileResponse.user.id;
 
@@ -350,7 +355,6 @@ export default function NGOCampaignsPage() {
                 );
             }
 
-            // Fetch campaigns and keep only those created by this user.
             const response = await getCampaigns();
 
             if (!Array.isArray(response)) {
@@ -487,6 +491,17 @@ export default function NGOCampaignsPage() {
                         onClose={() => setCampaignToEdit(null)}
                         onSuccess={() => {
                             setCampaignToEdit(null);
+                            void fetchCampaigns();
+                        }}
+                    />
+                )}
+
+                {campaignToExtend && (
+                    <ExtendCampaignForm
+                        campaign={campaignToExtend}
+                        onClose={() => setCampaignToExtend(null)}
+                        onSuccess={() => {
+                            setCampaignToExtend(null);
                             void fetchCampaigns();
                         }}
                     />
@@ -738,6 +753,10 @@ export default function NGOCampaignsPage() {
                                     className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-2 lg:gap-6 2xl:gap-7"
                                 >
                                     {filteredCampaigns.map((campaign) => {
+                                        const isCompleted =
+                                            campaign.status.toUpperCase() ===
+                                            "COMPLETED";
+
                                         const canEdit =
                                             campaign.status === "APPROVED" ||
                                             campaign.status === "ACTIVE";
@@ -852,22 +871,36 @@ export default function NGOCampaignsPage() {
                                                             </button>
 
                                                             <div className="grid grid-cols-2 gap-3">
-                                                                <button
-                                                                    type="button"
-                                                                    title={
-                                                                        canEdit
-                                                                            ? `Edit ${campaign.title}`
-                                                                            : "Only approved or active campaigns can be edited"
-                                                                    }
-                                                                    disabled={!canEdit}
-                                                                    onClick={() =>
-                                                                        setCampaignToEdit(campaign)
-                                                                    }
-                                                                    className="flex items-center justify-center gap-2 rounded-xl border border-[#DDE7D9] bg-[#F8FAF6] px-3 py-2.5 text-sm font-semibold text-[#526B56] transition hover:bg-[#E5F2E1] hover:text-[#166534] focus:outline-none focus:ring-4 focus:ring-[#35A45C]/10 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-[#F8FAF6] disabled:hover:text-[#526B56]"
-                                                                >
-                                                                    <Edit size={15} />
-                                                                    Edit
-                                                                </button>
+                                                                {isCompleted ? (
+                                                                    <button
+                                                                        type="button"
+                                                                        title={`Extend ${campaign.title}`}
+                                                                        onClick={() =>
+                                                                            setCampaignToExtend(campaign)
+                                                                        }
+                                                                        className="flex items-center justify-center gap-2 rounded-xl border border-[#D8E8D4] bg-[#F1F7ED] px-3 py-2.5 text-sm font-semibold text-[#166534] transition hover:border-[#BBD8B4] hover:bg-[#E5F2E1] focus:outline-none focus:ring-4 focus:ring-[#35A45C]/10"
+                                                                    >
+                                                                        <CalendarPlus size={15} />
+                                                                        Extend
+                                                                    </button>
+                                                                ) : (
+                                                                    <button
+                                                                        type="button"
+                                                                        title={
+                                                                            canEdit
+                                                                                ? `Edit ${campaign.title}`
+                                                                                : "Only approved or active campaigns can be edited"
+                                                                        }
+                                                                        disabled={!canEdit}
+                                                                        onClick={() =>
+                                                                            setCampaignToEdit(campaign)
+                                                                        }
+                                                                        className="flex items-center justify-center gap-2 rounded-xl border border-[#DDE7D9] bg-[#F8FAF6] px-3 py-2.5 text-sm font-semibold text-[#526B56] transition hover:bg-[#E5F2E1] hover:text-[#166534] focus:outline-none focus:ring-4 focus:ring-[#35A45C]/10 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-[#F8FAF6] disabled:hover:text-[#526B56]"
+                                                                    >
+                                                                        <Edit size={15} />
+                                                                        Edit
+                                                                    </button>
+                                                                )}
 
                                                                 <button
                                                                     type="button"
