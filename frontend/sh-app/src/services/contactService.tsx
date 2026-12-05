@@ -1,8 +1,13 @@
+
 import { authFetch } from "@/lib/api";
 import type {
     ContactPayload,
     ContactResponse,
     ContactErrors,
+    ContactEmailVerificationPayload,
+    ContactEmailVerificationResponse,
+    ContactEmailVerificationErrors,
+    ContactEmailOTPVerificationPayload,
 } from "@/types/contact";
 
 export async function sendContactMessage(
@@ -15,5 +20,18 @@ export async function sendContactMessage(
         })) as ContactResponse;
     } catch (error: unknown) {
         throw error as ContactErrors;
+    }
+}
+
+export async function sendContactVerificationOTP(
+    payload: ContactEmailVerificationPayload
+): Promise<ContactEmailVerificationResponse> {
+    try {
+        return (await authFetch("/contact/verify-email/", {
+            method: "POST",
+            body: JSON.stringify(payload),
+        })) as ContactEmailVerificationResponse;
+    } catch (error: unknown) {
+        throw error as ContactEmailVerificationErrors;
     }
 }
