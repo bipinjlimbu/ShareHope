@@ -13,7 +13,7 @@ export type DonationStatus =
 
 export type DonationItemCondition = "NEW" | "USED";
 
-export type DonationPaymentStatus = "SUCCESS" | "PENDING";
+export type DonationPaymentStatus = "SUCCESS" | "PENDING" | "FAILED";
 
 export interface Donation {
     id: number;
@@ -90,6 +90,12 @@ export interface DonationCreateResponse {
 }
 
 export interface DonationPaymentSuccessResponse {
+    message: string;
+    payment_status: DonationPaymentStatus;
+    reference_number: string;
+}
+
+export interface DonationPaymentFailureResponse {
     message: string;
     payment_status: DonationPaymentStatus;
     reference_number: string;
