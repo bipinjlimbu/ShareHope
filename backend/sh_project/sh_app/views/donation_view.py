@@ -21,6 +21,7 @@ import os
 ESEWA_PRODUCT_CODE = os.getenv('ESEWA_PRODUCT_CODE', 'EPAYTEST')
 ESEWA_SECRET_KEY = os.getenv('ESEWA_SECRET_KEY', '8gBm/:&EnhH.1/q')
 ESEWA_ENVIRONMENT = os.getenv('ESEWA_ENVIRONMENT', 'sandbox').lower()
+FRONTEND_URL = os.getenv('FRONTEND_URL', 'http://localhost:3000').rstrip('/')
 
 if ESEWA_ENVIRONMENT == 'production':
     ESEWA_PAYMENT_URL = 'https://epay.esewa.com.np/api/epay/main/v2/form'
@@ -28,6 +29,16 @@ if ESEWA_ENVIRONMENT == 'production':
 else:
     ESEWA_PAYMENT_URL = 'https://rc-epay.esewa.com.np/api/epay/main/v2/form'
     ESEWA_STATUS_URL = 'https://rc.esewa.com.np/api/epay/transaction/status/'
+
+def redirect_to_donation_result(payment_status, reference_number=None):
+    parameters = {
+        'status': payment_status,
+    }
+
+    if reference_number:
+        parameters['reference'] = str(reference_number)
+
+    return redirect(f'{FRONTEND_URL}/donation/result?{urlencode(parameters)}')
 
 def verify_esewa_signature(data):
     signed_field_names = data.get('signed_field_names')
@@ -158,40 +169,39 @@ def donation_view(request):
         donations = Donation.objects.all()
         serializer = DonationSerializer(donations, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
-    
+
     if request.method == 'POST':
         errors = {}
-        
+
         campaign_id = request.data.get('campaign')
         donation_type = request.data.get('donation_type')
-        notes = request.data.get('notes')
-        
+
         campaign = Campaign.objects.filter(id=campaign_id).first()
         if not campaign:
             errors['campaign'] = 'Campaign does not exist.'
-            
+
         if donation_type not in [Donation.DonationType.FUND, Donation.DonationType.ITEM]:
             errors['donation_type'] = 'Invalid donation type.'
-            
+
         if donation_type == Donation.DonationType.ITEM:
             item_name = request.data.get('item_name')
             quantity = request.data.get('quantity')
             unit = request.data.get('unit')
             condition = request.data.get('condition')
             description = request.data.get('description')
-            
+
             if not item_name:
                 errors['item_name'] = 'Item name is required for item donations.'
-                
+
             if not quantity or not isinstance(quantity, int) or quantity <= 0:
                 errors['quantity'] = 'Quantity must be a positive integer for item donations.'
-                
+
             if not unit:
                 errors['unit'] = 'Unit is required for item donations.'
-                
+
             if condition not in [DonationItem.ItemCondition.NEW, DonationItem.ItemCondition.USED]:
                 errors['condition'] = 'Invalid item condition.'
-                
+
         elif donation_type == Donation.DonationType.FUND:
             amount = request.data.get('amount')
             currency = request.data.get('currency', 'NPR')
@@ -227,50 +237,54 @@ def donation_view(request):
 
             signature = base64.b64encode(hmac_sha256).decode('utf-8')
 
+            success_url = request.build_absolute_uri(reverse('donation_payment_success'))
+            failure_url = request.build_absolute_uri(reverse('donation_payment_failure'))
+            failure_url = f'{failure_url}?{urlencode({"transaction_uuid": transaction_uuid})}'
+
             context = {
                 'amount': total_amount,
                 'transaction_uuid': transaction_uuid,
                 'product_code': product_code,
                 'signature': signature,
                 'esewa_url': ESEWA_PAYMENT_URL,
-                'success_url': request.build_absolute_uri(reverse('donation_payment_success')),
-                'failure_url': request.build_absolute_uri(reverse('donation_payment_failure')),
+                'success_url': success_url,
+                'failure_url': failure_url,
             }
-                
+
         if errors:
             return Response({'errors': errors}, status=status.HTTP_400_BAD_REQUEST)
-        
+
         donor = request.user if request.user.is_authenticated else None
-        
+
         is_anonymous = False
         if not request.user.is_authenticated:
             is_anonymous = True
-        
+
         donation = Donation.objects.create(
-            reference_number = str(uuid.uuid4()),
-            campaign = campaign,
-            donor = donor,
-            donation_type = donation_type,
-            is_anonymous = is_anonymous,
-            status = Donation.Status.SUBMITTED,
-            donor_name = donor.get_full_name() if donor else '',
-            donor_email = donor.email if donor else '',
-            donor_phone = donor.phone if donor else '',
-            notes = notes
+            reference_number=str(uuid.uuid4()),
+            campaign=campaign,
+            donor=donor,
+            donation_type=donation_type,
+            is_anonymous=is_anonymous,
+            status=Donation.Status.SUBMITTED,
+            donor_name=donor.get_full_name() if donor else '',
+            donor_email=donor.email if donor else '',
+            donor_phone=donor.phone if donor else ''
         )
+
         donation.save()
-        
+
         if donation_type == Donation.DonationType.ITEM:
             donation_item = DonationItem.objects.create(
-                donation = donation,
-                item_name = item_name,
-                quantity = quantity,
-                unit = unit,
-                condition = condition,
-                description = description
+                donation=donation,
+                item_name=item_name,
+                quantity=quantity,
+                unit=unit,
+                condition=condition,
+                description=description
             )
             donation_item.save()
-        
+
         if donation_type == Donation.DonationType.ITEM:
             campaign.collected_quantity += quantity
             campaign.save()
@@ -294,31 +308,31 @@ def donation_view(request):
             context['reference_number'] = str(donation.reference_number)
 
             return Response({'message': 'Fund donation created. Proceed to eSewa payment.', 'payment': context}, status=status.HTTP_201_CREATED)
-            
+
         send_email(
-            subject = 'Donation Submitted',
-            message = f'Thank you for your donation to {campaign.title}. Your reference number is {donation.reference_number}.',
-            recipient_list = [donor.email] if donor else []
+            subject='Donation Submitted',
+            message=f'Thank you for your donation to {campaign.title}. Your reference number is {donation.reference_number}.',
+            recipient_list=[donor.email] if donor else []
         )
-        
+
         notification = Notification.objects.create(
-            user = donor,
-            title = 'Donation Submitted',
-            message = f'Thank you for your donation to {campaign.title}. Your reference number is {donation.reference_number}.',
-            notification_type = Notification.NotificationType.DONATION
+            user=donor,
+            title='Donation Submitted',
+            message=f'Thank you for your donation to {campaign.title}. Your reference number is {donation.reference_number}.',
+            notification_type=Notification.NotificationType.DONATION
         )
         notification.save()
-        
+
         notification_admin = Notification.objects.create(
-            user = User.objects.filter(is_superuser=True).first(),
-            title = 'New Donation Submitted',
-            message = f'A new donation has been submitted to {campaign.title}. Reference number: {donation.reference_number}.',
-            notification_type = Notification.NotificationType.DONATION
+            user=User.objects.filter(is_superuser=True).first(),
+            title='New Donation Submitted',
+            message=f'A new donation has been submitted to {campaign.title}. Reference number: {donation.reference_number}.',
+            notification_type=Notification.NotificationType.DONATION
         )
         notification_admin.save()
-        
+
         return Response({'message': 'Donation submitted successfully.'}, status=status.HTTP_201_CREATED)
-    
+
 @api_view(['GET'])
 @permission_classes([AllowAny])
 def donation_detail_view(request, pk):
@@ -326,7 +340,7 @@ def donation_detail_view(request, pk):
         donation = Donation.objects.get(pk=pk)
     except Donation.DoesNotExist:
         return Response({'error': 'Donation not found.'}, status=status.HTTP_404_NOT_FOUND)
-    
+
     if request.method == 'GET':
         serializer = DonationSerializer(donation)
         return Response(serializer.data, status=status.HTTP_200_OK)
@@ -337,7 +351,7 @@ def donation_payment_success_view(request):
     encoded_data = request.query_params.get('data')
 
     if not encoded_data:
-        return Response({'error': 'Payment response data is missing.'}, status=status.HTTP_400_BAD_REQUEST)
+        return redirect_to_donation_result('FAILED')
 
     try:
         encoded_data = encoded_data.replace(' ', '+')
@@ -346,45 +360,45 @@ def donation_payment_success_view(request):
         callback_data = json.loads(decoded_data)
 
     except (ValueError, UnicodeDecodeError, json.JSONDecodeError):
-        return Response({'error': 'Invalid payment response.'}, status=status.HTTP_400_BAD_REQUEST)
+        return redirect_to_donation_result('FAILED')
 
     if not verify_esewa_signature(callback_data):
-        return Response({'error': 'Invalid payment signature.'}, status=status.HTTP_400_BAD_REQUEST)
+        return redirect_to_donation_result('FAILED')
 
     transaction_uuid = callback_data.get('transaction_uuid')
 
     if not transaction_uuid:
-        return Response({'error': 'Transaction UUID is missing.'}, status=status.HTTP_400_BAD_REQUEST)
+        return redirect_to_donation_result('FAILED')
 
     payment = Payment.objects.select_related('donation__campaign', 'donation__donor').filter(transaction_uuid=transaction_uuid).first()
 
     if not payment:
-        return Response({'error': 'Payment not found.'}, status=status.HTTP_404_NOT_FOUND)
+        return redirect_to_donation_result('FAILED')
 
     if callback_data.get('product_code') != ESEWA_PRODUCT_CODE:
-        return Response({'error': 'Invalid product code.'}, status=status.HTTP_400_BAD_REQUEST)
+        return redirect_to_donation_result('FAILED', payment.donation.reference_number)
 
     try:
         callback_amount = Decimal(str(callback_data.get('total_amount')).replace(',', ''))
 
         if callback_amount != payment.amount:
-            return Response({'error': 'Payment amount does not match.'}, status=status.HTTP_400_BAD_REQUEST)
+            return redirect_to_donation_result('FAILED', payment.donation.reference_number)
 
     except (InvalidOperation, TypeError, ValueError):
-        return Response({'error': 'Invalid payment amount.'}, status=status.HTTP_400_BAD_REQUEST)
+        return redirect_to_donation_result('FAILED', payment.donation.reference_number)
 
     if callback_data.get('status') != 'COMPLETE':
-        return Response({'error': 'Payment was not completed.'}, status=status.HTTP_400_BAD_REQUEST)
-
-    result = process_fund_payment(payment, callback_data.get('transaction_code'))
+        result = process_fund_payment(payment, callback_data.get('transaction_code'))
+    else:
+        result = process_fund_payment(payment, callback_data.get('transaction_code'))
 
     if result == 'SUCCESS':
-        return Response({'message': 'Payment successful.', 'payment_status': 'SUCCESS', 'reference_number': str(payment.donation.reference_number)}, status=status.HTTP_200_OK)
+        return redirect_to_donation_result('SUCCESS', payment.donation.reference_number)
 
     if result == 'PENDING':
-        return Response({'message': 'Payment is still pending verification.', 'payment_status': 'PENDING', 'reference_number': str(payment.donation.reference_number)}, status=status.HTTP_202_ACCEPTED)
+        return redirect_to_donation_result('PENDING', payment.donation.reference_number)
 
-    return Response({'error': 'Payment verification failed.', 'payment_status': result}, status=status.HTTP_400_BAD_REQUEST)
+    return redirect_to_donation_result('FAILED', payment.donation.reference_number)
 
 @api_view(['GET'])
 @permission_classes([AllowAny])
@@ -392,19 +406,19 @@ def donation_payment_failure_view(request):
     transaction_uuid = request.query_params.get('transaction_uuid')
 
     if not transaction_uuid:
-        return Response({'error': 'Transaction UUID is missing.'}, status=status.HTTP_400_BAD_REQUEST)
+        return redirect_to_donation_result('FAILED')
 
     payment = Payment.objects.select_related('donation').filter(transaction_uuid=transaction_uuid).first()
 
     if not payment:
-        return Response({'error': 'Payment not found.'}, status=status.HTTP_404_NOT_FOUND)
+        return redirect_to_donation_result('FAILED')
 
     result = process_fund_payment(payment)
 
     if result == 'SUCCESS':
-        return Response({'message': 'Payment was successful.', 'payment_status': 'SUCCESS', 'reference_number': str(payment.donation.reference_number)}, status=status.HTTP_200_OK)
+        return redirect_to_donation_result('SUCCESS', payment.donation.reference_number)
 
     if result == 'PENDING':
-        return Response({'message': 'Payment is still pending verification.', 'payment_status': 'PENDING', 'reference_number': str(payment.donation.reference_number)}, status=status.HTTP_202_ACCEPTED)
+        return redirect_to_donation_result('PENDING', payment.donation.reference_number)
 
-    return Response({'message': 'Payment failed or was cancelled.', 'payment_status': 'FAILED', 'reference_number': str(payment.donation.reference_number)}, status=status.HTTP_200_OK)
+    return redirect_to_donation_result('FAILED', payment.donation.reference_number)
