@@ -23,6 +23,7 @@ import { getAuthStatus } from "@/lib/authStatus";
 import { useToast } from "@/components/toast/ToastProvider";
 
 import CampaignDetailsPageSkeleton from "@/components/skeleton/main/CampaignDetailsPageSkeleton";
+import DonationModal from "@/components/main/DonationModal";
 import type { Campaign } from "@/types/campaign";
 
 type Viewer = {
@@ -108,6 +109,7 @@ export default function CampaignDetailsPage() {
 
     const [viewer, setViewer] = useState<Viewer | null>(null);
     const [viewerStatus, setViewerStatus] = useState<ViewerStatus>("loading");
+    const [isDonationModalOpen, setIsDonationModalOpen] = useState(false);
 
     const loadViewer = useCallback(async () => {
         if (!getAuthStatus()) {
@@ -262,10 +264,7 @@ export default function CampaignDetailsPage() {
         viewerStatus === "ready" && isCampaignCreator;
 
     function handleDonateClick() {
-        showToast(
-            "The donation process is coming soon. Please check back later.",
-            "success"
-        );
+        setIsDonationModalOpen(true);
     }
 
     return (
@@ -758,6 +757,16 @@ export default function CampaignDetailsPage() {
                     </aside>
                 </div>
             </div>
+
+            {isDonationModalOpen && (
+                <DonationModal
+                    campaignId={campaign.id}
+                    campaignTitle={campaign.title}
+                    campaignDonationType={campaign.donation_type}
+                    currency={campaign.currency}
+                    onClose={() => setIsDonationModalOpen(false)}
+                />
+            )}
         </main>
     );
 }
