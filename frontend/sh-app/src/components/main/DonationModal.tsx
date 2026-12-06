@@ -143,7 +143,6 @@ export default function DonationModal({
                     campaign: campaignId,
                     donation_type: "FUND",
                     is_anonymous: false,
-                    notes,
                     amount: Number(amount),
                     currency: selectedCurrency,
                 });
@@ -162,7 +161,6 @@ export default function DonationModal({
                 campaign: campaignId,
                 donation_type: "ITEM",
                 is_anonymous: false,
-                notes,
                 item_name: itemName,
                 quantity: Number(quantity),
                 unit,
@@ -437,26 +435,6 @@ export default function DonationModal({
                                 </div>
                             </div>
                         )}
-
-                        <div>
-                            <label
-                                htmlFor="donationNotes"
-                                className="mb-2 block text-sm font-bold text-[#183B2A]"
-                            >
-                                Additional notes
-                            </label>
-
-                            <textarea
-                                id="donationNotes"
-                                rows={3}
-                                value={notes}
-                                onChange={(event) =>
-                                    setNotes(event.target.value)
-                                }
-                                placeholder="Write a message or additional information (optional)..."
-                                className="w-full resize-none rounded-xl border border-[#DCE8D8] bg-[#FFFCF6] px-4 py-3 text-sm text-[#183B2A] outline-none transition placeholder:text-gray-400 focus:border-[#166534] focus:ring-2 focus:ring-[#166534]/10"
-                            />
-                        </div>
 
                         {apiError && (
                             <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm leading-6 text-red-700">
