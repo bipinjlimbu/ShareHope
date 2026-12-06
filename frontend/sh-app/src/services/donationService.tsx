@@ -2,7 +2,7 @@ import { authFetch } from "@/lib/api";
 import type {
     Donation,
     DonationListResponse,
-    ItemDonationCreatePayload,
+    DonationCreatePayload,
     DonationCreateResponse,
     DonationCreateErrors,
 } from "@/types/donation";
@@ -19,8 +19,8 @@ export async function getDonationById(id: number): Promise<Donation> {
     })) as Donation;
 }
 
-export async function createItemDonation(
-    payload: ItemDonationCreatePayload
+export async function donate(
+    payload: DonationCreatePayload
 ): Promise<DonationCreateResponse> {
     try {
         return (await authFetch("/donation/", {
