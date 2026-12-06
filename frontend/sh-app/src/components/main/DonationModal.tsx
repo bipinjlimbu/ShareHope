@@ -28,6 +28,47 @@ type DonationModalProps = {
     onClose: () => void;
 };
 
+const currencies = [
+    { code: "NPR", name: "Nepalese Rupee" },
+    { code: "USD", name: "US Dollar" },
+    { code: "EUR", name: "Euro" },
+    { code: "GBP", name: "British Pound" },
+    { code: "INR", name: "Indian Rupee" },
+    { code: "AUD", name: "Australian Dollar" },
+    { code: "CAD", name: "Canadian Dollar" },
+    { code: "JPY", name: "Japanese Yen" },
+    { code: "CNY", name: "Chinese Yuan" },
+    { code: "CHF", name: "Swiss Franc" },
+    { code: "SGD", name: "Singapore Dollar" },
+    { code: "NZD", name: "New Zealand Dollar" },
+    { code: "AED", name: "UAE Dirham" },
+    { code: "SAR", name: "Saudi Riyal" },
+    { code: "QAR", name: "Qatari Riyal" },
+    { code: "KWD", name: "Kuwaiti Dinar" },
+    { code: "BHD", name: "Bahraini Dinar" },
+    { code: "OMR", name: "Omani Rial" },
+    { code: "MYR", name: "Malaysian Ringgit" },
+    { code: "THB", name: "Thai Baht" },
+    { code: "KRW", name: "South Korean Won" },
+    { code: "HKD", name: "Hong Kong Dollar" },
+    { code: "IDR", name: "Indonesian Rupiah" },
+    { code: "PKR", name: "Pakistani Rupee" },
+    { code: "BDT", name: "Bangladeshi Taka" },
+    { code: "LKR", name: "Sri Lankan Rupee" },
+    { code: "ZAR", name: "South African Rand" },
+    { code: "BRL", name: "Brazilian Real" },
+    { code: "MXN", name: "Mexican Peso" },
+    { code: "TRY", name: "Turkish Lira" },
+    { code: "RUB", name: "Russian Ruble" },
+    { code: "SEK", name: "Swedish Krona" },
+    { code: "NOK", name: "Norwegian Krone" },
+    { code: "DKK", name: "Danish Krone" },
+    { code: "PLN", name: "Polish Zloty" },
+    { code: "EGP", name: "Egyptian Pound" },
+    { code: "PHP", name: "Philippine Peso" },
+    { code: "VND", name: "Vietnamese Dong" },
+];
+
 export default function DonationModal({
     campaignId,
     campaignTitle,
@@ -44,6 +85,8 @@ export default function DonationModal({
     const [notes, setNotes] = useState("");
 
     const [amount, setAmount] = useState("");
+    const [selectedCurrency, setSelectedCurrency] = useState(currency || "NPR");
+
     const [itemName, setItemName] = useState("");
     const [quantity, setQuantity] = useState("");
     const [unit, setUnit] = useState("piece");
@@ -102,7 +145,7 @@ export default function DonationModal({
                     is_anonymous: false,
                     notes,
                     amount: Number(amount),
-                    currency,
+                    currency: selectedCurrency,
                 });
 
                 if (!response.payment) {
@@ -227,31 +270,60 @@ export default function DonationModal({
                         )}
 
                         {donationType === "FUND" && (
-                            <div>
-                                <label
-                                    htmlFor="donationAmount"
-                                    className="mb-2 block text-sm font-bold text-[#183B2A]"
-                                >
-                                    Donation amount ({currency})
-                                </label>
+                            <div className="space-y-5">
+                                <div>
+                                    <label
+                                        htmlFor="donationCurrency"
+                                        className="mb-2 block text-sm font-bold text-[#183B2A]"
+                                    >
+                                        Select currency
+                                    </label>
 
-                                <input
-                                    id="donationAmount"
-                                    type="number"
-                                    min="0"
-                                    step="0.01"
-                                    value={amount}
-                                    onChange={(event) =>
-                                        setAmount(event.target.value)
-                                    }
-                                    placeholder="Enter donation amount"
-                                    className="w-full rounded-xl border border-[#DCE8D8] bg-[#FFFCF6] px-4 py-3 text-sm text-[#183B2A] outline-none transition placeholder:text-gray-400 focus:border-[#166534] focus:ring-2 focus:ring-[#166534]/10"
-                                />
+                                    <select
+                                        id="donationCurrency"
+                                        value={selectedCurrency}
+                                        onChange={(event) =>
+                                            setSelectedCurrency(event.target.value)
+                                        }
+                                        className="w-full rounded-xl border border-[#DCE8D8] bg-[#FFFCF6] px-4 py-3 text-sm text-[#183B2A] outline-none transition focus:border-[#166534] focus:ring-2 focus:ring-[#166534]/10"
+                                    >
+                                        {currencies.map((item) => (
+                                            <option
+                                                key={item.code}
+                                                value={item.code}
+                                            >
+                                                {item.code} - {item.name}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
 
-                                <p className="mt-2 text-xs text-gray-500">
-                                    You will be redirected to eSewa to complete
-                                    your payment.
-                                </p>
+                                <div>
+                                    <label
+                                        htmlFor="donationAmount"
+                                        className="mb-2 block text-sm font-bold text-[#183B2A]"
+                                    >
+                                        Donation amount ({selectedCurrency})
+                                    </label>
+
+                                    <input
+                                        id="donationAmount"
+                                        type="number"
+                                        min="0"
+                                        step="0.01"
+                                        value={amount}
+                                        onChange={(event) =>
+                                            setAmount(event.target.value)
+                                        }
+                                        placeholder="Enter donation amount"
+                                        className="w-full rounded-xl border border-[#DCE8D8] bg-[#FFFCF6] px-4 py-3 text-sm text-[#183B2A] outline-none transition placeholder:text-gray-400 focus:border-[#166534] focus:ring-2 focus:ring-[#166534]/10"
+                                    />
+
+                                    <p className="mt-2 text-xs text-gray-500">
+                                        You will be redirected to eSewa to complete
+                                        your payment.
+                                    </p>
+                                </div>
                             </div>
                         )}
 
@@ -334,9 +406,7 @@ export default function DonationModal({
                                         value={condition}
                                         onChange={(event) =>
                                             setCondition(
-                                                event.target.value as
-                                                | "NEW"
-                                                | "USED"
+                                                event.target.value as "NEW" | "USED"
                                             )
                                         }
                                         className="w-full rounded-xl border border-[#DCE8D8] bg-[#FFFCF6] px-4 py-3 text-sm text-[#183B2A] outline-none transition focus:border-[#166534] focus:ring-2 focus:ring-[#166534]/10"
