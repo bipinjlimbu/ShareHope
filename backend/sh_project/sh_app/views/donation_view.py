@@ -164,7 +164,6 @@ def donation_view(request):
         
         campaign_id = request.data.get('campaign')
         donation_type = request.data.get('donation_type')
-        is_anonymous = request.data.get('is_anonymous', False)
         notes = request.data.get('notes')
         
         campaign = Campaign.objects.filter(id=campaign_id).first()
@@ -242,6 +241,10 @@ def donation_view(request):
             return Response({'errors': errors}, status=status.HTTP_400_BAD_REQUEST)
         
         donor = request.user if request.user.is_authenticated else None
+        
+        is_anonymous = False
+        if not request.user.is_authenticated:
+            is_anonymous = True
         
         donation = Donation.objects.create(
             reference_number = str(uuid.uuid4()),
