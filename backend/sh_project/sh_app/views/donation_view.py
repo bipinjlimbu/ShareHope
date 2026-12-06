@@ -328,3 +328,57 @@ def donation_detail_view(request, pk):
         serializer = DonationSerializer(donation)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
+@api_view(['GET'])
+@permission_classes([AllowAny])
+def donation_payment_success_view(request):
+    encoded_data = request.query_params.get('data')
+
+    if not encoded_data:
+        return Response({'error': 'Payment response data is missing.'}, status=status.HTTP_400_BAD_REQUEST)
+
+    try:
+        encoded_data = encoded_data.replace(' ', '+')
+        encoded_data += '=' * (-len(encoded_data) % 4)
+        decoded_data = base64.b64decode(encoded_data).decode('utf-8')
+        callback_data = json.loads(decoded_data)
+
+    except (ValueError, UnicodeDecodeError, json.JSONDecodeError):
+        return Response({'error': 'Invalid payment response.'}, status=status.HTTP_400_BAD_REQUEST)
+
+    if not verify_esewa_signature(callback_data):
+        return Response({'error': 'Invalid payment signature.'}, status=status.HTTP_400_BAD_REQUEST)
+
+    transaction_uuid = callback_data.get('transaction_uuid')
+
+    if not transaction_uuid:
+        return Response({'error': 'Transaction UUID is missing.'}, status=status.HTTP_400_BAD_REQUEST)
+
+    payment = Payment.objects.select_related('donation__campaign', 'donation__donor').filter(transaction_uuid=transaction_uuid).first()
+
+    if not payment:
+        return Response({'error': 'Payment not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+    if callback_data.get('product_code') != ESEWA_PRODUCT_CODE:
+        return Response({'error': 'Invalid product code.'}, status=status.HTTP_400_BAD_REQUEST)
+
+    try:
+        callback_amount = Decimal(str(callback_data.get('total_amount')).replace(',', ''))
+
+        if callback_amount != payment.amount:
+            return Response({'error': 'Payment amount does not match.'}, status=status.HTTP_400_BAD_REQUEST)
+
+    except (InvalidOperation, TypeError, ValueError):
+        return Response({'error': 'Invalid payment amount.'}, status=status.HTTP_400_BAD_REQUEST)
+
+    if callback_data.get('status') != 'COMPLETE':
+        return Response({'error': 'Payment was not completed.'}, status=status.HTTP_400_BAD_REQUEST)
+
+    result = process_fund_payment(payment, callback_data.get('transaction_code'))
+
+    if result == 'SUCCESS':
+        return Response({'message': 'Payment successful.', 'payment_status': 'SUCCESS', 'reference_number': str(payment.donation.reference_number)}, status=status.HTTP_200_OK)
+
+    if result == 'PENDING':
+        return Response({'message': 'Payment is still pending verification.', 'payment_status': 'PENDING', 'reference_number': str(payment.donation.reference_number)}, status=status.HTTP_202_ACCEPTED)
+
+    return Response({'error': 'Payment verification failed.', 'payment_status': result}, status=status.HTTP_400_BAD_REQUEST)
