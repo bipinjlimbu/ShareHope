@@ -6,6 +6,7 @@ import type {
     DonationCreateResponse,
     DonationCreateErrors,
     DonationPaymentSuccessResponse,
+    DonationPaymentFailureResponse,
 } from "@/types/donation";
 
 export async function getDonations(): Promise<DonationListResponse> {
@@ -39,4 +40,12 @@ export async function verifyDonationPaymentSuccess(
     return (await authFetch(`/donation/payment/success/?data=${encodeURIComponent(data)}`, {
         method: "GET",
     })) as DonationPaymentSuccessResponse;
+}
+
+export async function verifyDonationPaymentFailure(
+    transaction_uuid: string
+): Promise<DonationPaymentFailureResponse> {
+    return (await authFetch(`/donation/payment/failure/?transaction_uuid=${encodeURIComponent(transaction_uuid)}`, {
+        method: "GET",
+    })) as DonationPaymentFailureResponse;
 }
