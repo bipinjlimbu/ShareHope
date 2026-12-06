@@ -5,6 +5,7 @@ import type {
     DonationCreatePayload,
     DonationCreateResponse,
     DonationCreateErrors,
+    DonationPaymentSuccessResponse,
 } from "@/types/donation";
 
 export async function getDonations(): Promise<DonationListResponse> {
@@ -30,4 +31,12 @@ export async function donate(
     } catch (error: unknown) {
         throw error as DonationCreateErrors;
     }
+}
+
+export async function verifyDonationPaymentSuccess(
+    data: string
+): Promise<DonationPaymentSuccessResponse> {
+    return (await authFetch(`/donation/payment/success/?data=${encodeURIComponent(data)}`, {
+        method: "GET",
+    })) as DonationPaymentSuccessResponse;
 }
