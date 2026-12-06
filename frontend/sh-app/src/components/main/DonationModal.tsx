@@ -41,7 +41,6 @@ export default function DonationModal({
         campaignDonationType === "ITEM" ? "ITEM" : "FUND"
     );
 
-    const [isAnonymous, setIsAnonymous] = useState(false);
     const [notes, setNotes] = useState("");
 
     const [amount, setAmount] = useState("");
@@ -100,7 +99,7 @@ export default function DonationModal({
                 const response = await donate({
                     campaign: campaignId,
                     donation_type: "FUND",
-                    is_anonymous: isAnonymous,
+                    is_anonymous: false,
                     notes,
                     amount: Number(amount),
                     currency,
@@ -119,7 +118,7 @@ export default function DonationModal({
             const response = await donate({
                 campaign: campaignId,
                 donation_type: "ITEM",
-                is_anonymous: isAnonymous,
+                is_anonymous: false,
                 notes,
                 item_name: itemName,
                 quantity: Number(quantity),
@@ -142,14 +141,6 @@ export default function DonationModal({
             setIsSubmitting(false);
         }
     }
-
-    const showFundOption =
-        campaignDonationType === "FUND" ||
-        campaignDonationType === "BOTH";
-
-    const showItemOption =
-        campaignDonationType === "ITEM" ||
-        campaignDonationType === "BOTH";
 
     return (
         <>
@@ -235,7 +226,7 @@ export default function DonationModal({
                             </div>
                         )}
 
-                        {donationType === "FUND" && showFundOption && (
+                        {donationType === "FUND" && (
                             <div>
                                 <label
                                     htmlFor="donationAmount"
@@ -264,7 +255,7 @@ export default function DonationModal({
                             </div>
                         )}
 
-                        {donationType === "ITEM" && showItemOption && (
+                        {donationType === "ITEM" && (
                             <div className="space-y-5">
                                 <div>
                                     <label
@@ -396,27 +387,6 @@ export default function DonationModal({
                                 className="w-full resize-none rounded-xl border border-[#DCE8D8] bg-[#FFFCF6] px-4 py-3 text-sm text-[#183B2A] outline-none transition placeholder:text-gray-400 focus:border-[#166534] focus:ring-2 focus:ring-[#166534]/10"
                             />
                         </div>
-
-                        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-[#E5EBDD] bg-[#FFFCF6] p-4">
-                            <input
-                                type="checkbox"
-                                checked={isAnonymous}
-                                onChange={(event) =>
-                                    setIsAnonymous(event.target.checked)
-                                }
-                                className="mt-0.5 h-4 w-4 accent-[#166534]"
-                            />
-
-                            <span>
-                                <span className="block text-sm font-bold text-[#183B2A]">
-                                    Make this donation anonymous
-                                </span>
-                                <span className="mt-1 block text-xs leading-5 text-gray-500">
-                                    Your name will not be publicly displayed
-                                    with this donation.
-                                </span>
-                            </span>
-                        </label>
 
                         {apiError && (
                             <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm leading-6 text-red-700">
