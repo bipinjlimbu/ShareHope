@@ -382,3 +382,26 @@ def donation_payment_success_view(request):
         return Response({'message': 'Payment is still pending verification.', 'payment_status': 'PENDING', 'reference_number': str(payment.donation.reference_number)}, status=status.HTTP_202_ACCEPTED)
 
     return Response({'error': 'Payment verification failed.', 'payment_status': result}, status=status.HTTP_400_BAD_REQUEST)
+
+@api_view(['GET'])
+@permission_classes([AllowAny])
+def donation_payment_failure_view(request):
+    transaction_uuid = request.query_params.get('transaction_uuid')
+
+    if not transaction_uuid:
+        return Response({'error': 'Transaction UUID is missing.'}, status=status.HTTP_400_BAD_REQUEST)
+
+    payment = Payment.objects.select_related('donation').filter(transaction_uuid=transaction_uuid).first()
+
+    if not payment:
+        return Response({'error': 'Payment not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+    result = process_fund_payment(payment)
+
+    if result == 'SUCCESS':
+        return Response({'message': 'Payment was successful.', 'payment_status': 'SUCCESS', 'reference_number': str(payment.donation.reference_number)}, status=status.HTTP_200_OK)
+
+    if result == 'PENDING':
+        return Response({'message': 'Payment is still pending verification.', 'payment_status': 'PENDING', 'reference_number': str(payment.donation.reference_number)}, status=status.HTTP_202_ACCEPTED)
+
+    return Response({'message': 'Payment failed or was cancelled.', 'payment_status': 'FAILED', 'reference_number': str(payment.donation.reference_number)}, status=status.HTTP_200_OK)
