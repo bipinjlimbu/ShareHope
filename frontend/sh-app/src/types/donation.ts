@@ -51,8 +51,40 @@ export interface ItemDonationCreatePayload {
     description: string;
 }
 
+export interface FundDonationCreatePayload {
+    campaign: number;
+    donation_type: "FUND";
+    is_anonymous: boolean;
+    notes: string;
+    amount: number;
+    currency: string;
+}
+
+export type DonationCreatePayload =
+    | ItemDonationCreatePayload
+    | FundDonationCreatePayload;
+
+export interface DonationPayment {
+    amount: string;
+    total_amount: string;
+    transaction_uuid: string;
+    product_code: string;
+    signature: string;
+    esewa_url: string;
+    success_url: string;
+    failure_url: string;
+    tax_amount: string;
+    product_service_charge: string;
+    product_delivery_charge: string;
+    signed_field_names: string;
+    payment_id: number;
+    donation_id: number;
+    reference_number: string;
+}
+
 export interface DonationCreateResponse {
     message: string;
+    payment?: DonationPayment;
 }
 
 export interface DonationCreateErrors {
