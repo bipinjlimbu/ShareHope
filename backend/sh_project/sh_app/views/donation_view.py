@@ -128,7 +128,7 @@ def process_fund_payment(payment, transaction_code=None):
                 user=donation.donor,
                 title='Donation Payment Successful',
                 message=message,
-                notification_type=Notification.NotificationType.DONATION
+                type=Notification.NotificationType.DONATION
             )
 
         admin = User.objects.filter(is_superuser=True).first()
@@ -138,7 +138,7 @@ def process_fund_payment(payment, transaction_code=None):
                 user=admin,
                 title='New Fund Donation Received',
                 message=f'A fund donation of {payment.amount} {payment.currency} has been successfully received for {campaign.title}. Reference number: {donation.reference_number}.',
-                notification_type=Notification.NotificationType.DONATION
+                type=Notification.NotificationType.DONATION
             )
 
         ngo_admin = campaign.ngo.members.filter(is_admin=True).first()
@@ -148,7 +148,7 @@ def process_fund_payment(payment, transaction_code=None):
                 user=ngo_admin.user,
                 title='New Fund Donation Received',
                 message=f'A fund donation of {payment.amount} {payment.currency} has been successfully received for {campaign.title}. Reference number: {donation.reference_number}.',
-                notification_type=Notification.NotificationType.DONATION
+                type=Notification.NotificationType.DONATION
             )
 
         return 'SUCCESS'
@@ -322,7 +322,7 @@ def donation_view(request):
             user=donor,
             title='Donation Submitted',
             message=message,
-            notification_type=Notification.NotificationType.DONATION
+            type=Notification.NotificationType.DONATION
         )
 
     admin = User.objects.filter(is_superuser=True).first()
@@ -332,7 +332,7 @@ def donation_view(request):
             user=admin,
             title='New Donation Submitted',
             message=f'A new donation has been submitted to {campaign.title}. Reference number: {donation.reference_number}.',
-            notification_type=Notification.NotificationType.DONATION
+            type=Notification.NotificationType.DONATION
         )
 
     return Response({'message': 'Donation submitted successfully.'}, status=status.HTTP_201_CREATED)
