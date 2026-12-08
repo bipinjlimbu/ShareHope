@@ -226,6 +226,7 @@ class Payment(models.Model):
         PENDING = "PENDING", "Pending"
         SUCCESS = "SUCCESS", "Successful"
         FAILED = "FAILED", "Failed"
+        ACCEPTED = "ACCEPTED", "Accepted"
         REFUNDED = "REFUNDED", "Refunded"
 
     donation = models.ForeignKey(Donation, on_delete=models.PROTECT, related_name="payments")
