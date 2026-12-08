@@ -106,13 +106,10 @@ def process_fund_payment(payment, transaction_code=None):
         payment.status = Payment.Status.SUCCESS
         payment.transaction_id = verification.get('ref_id') or transaction_code or ''
         payment.paid_at = timezone.now()
-        payment.save(update_fields=['status', 'transaction_id', 'paid_at'])
+        payment.save()
 
         donation = payment.donation
         campaign = donation.campaign
-
-        campaign.collected_amount += payment.amount
-        campaign.save(update_fields=['collected_amount'])
 
         message = f'Thank you for your donation to {campaign.title}. Your payment of {payment.amount} {payment.currency} was successful. Your reference number is {donation.reference_number}.'
 
@@ -155,11 +152,11 @@ def process_fund_payment(payment, transaction_code=None):
 
     if verification.get('status') in ['NOT_FOUND', 'CANCELED']:
         payment.status = Payment.Status.FAILED
-        payment.save(update_fields=['status'])
+        payment.save()
 
         donation = payment.donation
         donation.status = Donation.Status.CANCELLED
-        donation.save(update_fields=['status'])
+        donation.save()
 
         return 'FAILED'
 
@@ -269,9 +266,10 @@ def donation_view(request):
         donor_email=donor.email if donor else '',
         donor_phone=donor.phone if donor else ''
     )
+    donation.save()
 
     if donation_type == Donation.DonationType.ITEM:
-        DonationItem.objects.create(
+        donation_item = DonationItem.objects.create(
             donation=donation,
             item_name=item_name,
             quantity=quantity,
@@ -279,9 +277,7 @@ def donation_view(request):
             condition=condition,
             description=description
         )
-
-        campaign.collected_quantity += quantity
-        campaign.save(update_fields=['collected_quantity'])
+        donation_item.save()
 
     if donation_type == Donation.DonationType.FUND:
         payment = Payment.objects.create(
@@ -291,6 +287,7 @@ def donation_view(request):
             transaction_uuid=transaction_uuid,
             status=Payment.Status.PENDING
         )
+        payment.save()
 
         context.update({
             'total_amount': total_amount,
