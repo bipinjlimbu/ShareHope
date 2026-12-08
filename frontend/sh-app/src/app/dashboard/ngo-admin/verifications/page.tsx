@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import type { Donation } from "@/types/donation";
 import { getDonations } from "@/services/donationService";
+import DonationVerificationsSkeleton from "@/components/skeleton/ngo-admin-dashboard/DonationVerificationsSkeleton";
 
 export default function DonationVerificationsPage() {
     const [pendingVerifications, setPendingVerifications] = useState<Donation[]>([]);
@@ -44,6 +45,10 @@ export default function DonationVerificationsPage() {
             day: "2-digit",
             year: "numeric",
         });
+
+    if (isLoading) {
+        return <DonationVerificationsSkeleton />;
+    }
 
     return (
         <main className="min-h-screen w-full bg-[#FFFCF6] px-1.5 py-3 sm:px-2.5 sm:py-4 lg:px-3 xl:px-4 2xl:px-5">
@@ -149,11 +154,7 @@ export default function DonationVerificationsPage() {
                     </div>
 
                     <div className="mt-5 space-y-4">
-                        {isLoading ? (
-                            <p className="py-8 text-center text-sm text-[#829184]">
-                                Loading pending donations...
-                            </p>
-                        ) : error ? (
+                        {error ? (
                             <p className="py-8 text-center text-sm text-red-600">
                                 {error}
                             </p>
