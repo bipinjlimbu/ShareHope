@@ -1,11 +1,9 @@
-import Link from "next/link";
 import {
-    ArrowDownLeft,
     CalendarDays,
     CheckCircle2,
     Clock3,
     Eye,
-    Heart,
+    Layers3,
     Package,
     Search,
     Wallet,
@@ -100,11 +98,6 @@ export default function ReceivedDonationsPage() {
                 <div className="rounded-2xl border border-[#E5EDE3] bg-white p-5 shadow-sm sm:p-7 lg:p-8">
                     <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
                         <div className="min-w-0">
-                            <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-[#29904C]">
-                                <ArrowDownLeft size={17} />
-                                NGO Dashboard
-                            </div>
-
                             <h1 className="text-3xl font-bold tracking-tight text-[#183B2A] sm:text-4xl">
                                 Received Donations
                             </h1>
@@ -114,34 +107,26 @@ export default function ReceivedDonationsPage() {
                             </p>
                         </div>
 
-                        <div className="flex flex-wrap gap-2">
-                            <Link
-                                href="/dashboard/ngo/donations"
-                                className="rounded-xl bg-[#166534] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#14532D] focus:outline-none focus:ring-2 focus:ring-[#29904C] focus:ring-offset-2"
-                            >
-                                Donations
-                            </Link>
+                        <div className="flex items-center gap-3 rounded-xl border border-[#D8E8D4] bg-[#F5F9F2] px-5 py-3.5">
+                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E5F2E1] text-[#166534]">
+                                <Layers3 size={19} />
+                            </div>
 
-                            <Link
-                                href="/dashboard/ngo/verifications"
-                                className="rounded-xl border border-[#DDE7D9] bg-white px-4 py-2.5 text-sm font-semibold text-[#496052] transition hover:bg-[#F4F8F0] focus:outline-none focus:ring-2 focus:ring-[#29904C] focus:ring-offset-2"
-                            >
-                                Verification
-                            </Link>
-
-                            <Link
-                                href="/dashboard/ngo/history"
-                                className="rounded-xl border border-[#DDE7D9] bg-white px-4 py-2.5 text-sm font-semibold text-[#496052] transition hover:bg-[#F4F8F0] focus:outline-none focus:ring-2 focus:ring-[#29904C] focus:ring-offset-2"
-                            >
-                                History
-                            </Link>
+                            <div>
+                                <p className="text-xl font-bold leading-6 text-[#183B2A]">
+                                    {donations.length.toLocaleString("en-NP")}
+                                </p>
+                                <p className="mt-0.5 whitespace-nowrap text-xs text-[#647568]">
+                                    Total donations
+                                </p>
+                            </div>
                         </div>
                     </div>
                 </div>
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     {[
-                        { label: "Total Donations", value: "24", icon: Heart },
+                        { label: "Total Donations", value: "24", icon: Layers3 },
                         { label: "Fund Donations", value: "15", icon: Wallet },
                         { label: "Item Donations", value: "9", icon: Package },
                         { label: "Pending Review", value: "8", icon: Clock3 },
