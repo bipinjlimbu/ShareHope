@@ -5,8 +5,6 @@ import type {
     DonationCreatePayload,
     DonationCreateResponse,
     DonationCreateErrors,
-    DonationPaymentSuccessResponse,
-    DonationPaymentFailureResponse,
 } from "@/types/donation";
 
 export async function getDonations(): Promise<DonationListResponse> {
