@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { Donation } from "@/types/donation";
 import { getDonations } from "@/services/donationService";
+import ReceivedDonationsSkeleton from "@/components/skeleton/ngo-admin-dashboard/ReceivedDonationsSkeleton";
 import {
     CalendarDays,
     CheckCircle2,
@@ -80,6 +81,10 @@ export default function ReceivedDonationsPage() {
     const pendingDonations = donations.filter(
         (donation) => ["SUBMITTED", "RECEIVED"].includes(donation.status)
     );
+
+    if (loading) {
+        return <ReceivedDonationsSkeleton />;
+    }
 
     return (
         <main className="min-h-screen w-full bg-[#FFFCF6] px-1.5 py-3 sm:px-2.5 sm:py-4 lg:px-3 xl:px-4 2xl:px-5">
@@ -168,16 +173,7 @@ export default function ReceivedDonationsPage() {
                     </div>
 
                     <div className="mt-5 space-y-4">
-                        {loading ? (
-                            <div className="space-y-4">
-                                {[1, 2, 3].map((item) => (
-                                    <div
-                                        key={item}
-                                        className="h-48 animate-pulse rounded-2xl border border-[#E5EDE3] bg-[#F4F8F0]"
-                                    />
-                                ))}
-                            </div>
-                        ) : error ? (
+                        {error ? (
                             <div className="rounded-xl border border-red-100 bg-red-50 p-5 text-center text-sm text-red-700">
                                 {error}
                             </div>
@@ -349,9 +345,7 @@ export default function ReceivedDonationsPage() {
                     </div>
 
                     <p className="mt-5 text-center text-xs text-[#829184]">
-                        {loading
-                            ? "Loading donation records..."
-                            : `Showing ${donations.length} donation records.`}
+                        {`Showing ${donations.length} donation records.`}
                     </p>
                 </div>
             </div>
