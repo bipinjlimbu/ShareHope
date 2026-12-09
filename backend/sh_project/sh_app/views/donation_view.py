@@ -3,7 +3,7 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from ..models import User, Donation, DonationItem, Campaign, Notification, Payment
-from ..serializers import DonationSerializer
+from ..serializers import DonationSerializer, DonationItemSerializer, PaymentSerializer
 from ..email_service import send_email
 from decimal import Decimal, InvalidOperation
 from django.utils import timezone
@@ -407,3 +407,23 @@ def donation_payment_failure_view(request):
     result = process_fund_payment(payment)
 
     return redirect_to_donation_result(result, payment.donation.reference_number)
+
+@api_view(['GET'])
+@permission_classes([AllowAny])
+def donation_payment__view(request, donation_id):
+    try:
+        donation = Donation.objects.get(pk=donation_id)
+    except Donation.DoesNotExist:
+        return Response({'error': 'Donation not found.'}, status=status.HTTP_404_NOT_FOUND)
+    
+    if donation.donation_type != Donation.DonationType.FUND:
+        return Response({'error': 'This endpoint is only for fund donations.'}, status=status.HTTP_400_BAD_REQUEST)
+    
+    if request.method == "GET":
+        payments = Payment.objects.filter(donation=donation)    
+        
+        if not payments.exists():
+            return Response({'error': 'Payment not found for this donation.'}, status=status.HTTP_404_NOT_FOUND)
+        
+        serializer = PaymentSerializer(payments, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
