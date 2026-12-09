@@ -439,3 +439,23 @@ def donation_payment_detail_view(request, payment_id):
     if request.method == "GET":
         serializer = PaymentSerializer(payment)
         return Response(serializer.data, status=status.HTTP_200_OK)
+    
+@api_view(['GET'])
+@permission_classes([AllowAny])
+def donation_item_view(request, donation_id):
+    try:
+        donation = Donation.objects.get(pk=donation_id)
+    except Donation.DoesNotExist:
+        return Response({'error': 'Donation not found.'}, status=status.HTTP_404_NOT_FOUND)
+    
+    if donation.donation_type != Donation.DonationType.ITEM:
+        return Response({'error': 'This endpoint is only for item donations.'}, status=status.HTTP_400_BAD_REQUEST)
+    
+    if request.method == "GET":
+        items = DonationItem.objects.filter(donation=donation)    
+        
+        if not items.exists():
+            return Response({'error': 'Donation items not found for this donation.'}, status=status.HTTP_404_NOT_FOUND)
+        
+        serializer = DonationItemSerializer(items, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
