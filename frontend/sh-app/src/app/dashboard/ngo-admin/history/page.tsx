@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import {
     CalendarDays,
     CheckCircle2,
-    Clock3,
     History,
     Layers3,
     Package,
@@ -15,6 +14,7 @@ import {
 } from "lucide-react";
 import type { Donation } from "@/types/donation";
 import { getDonations } from "@/services/donationService";
+import DonationHistorySkeleton from "@/components/skeleton/ngo-admin-dashboard/DonationHistorySkeleton";
 
 function StatusBadge({ status }: { status: string }) {
     const styles: Record<string, string> = {
@@ -91,6 +91,10 @@ export default function DonationHistoryPage() {
             month: "short",
             day: "2-digit",
         });
+
+    if (loading) {
+        return <DonationHistorySkeleton />;
+    }
 
     return (
         <main className="min-h-screen w-full bg-[#FFFCF6] px-1.5 py-3 sm:px-2.5 sm:py-4 lg:px-3 xl:px-4 2xl:px-5">
@@ -210,13 +214,7 @@ export default function DonationHistoryPage() {
                             </thead>
 
                             <tbody className="divide-y divide-[#E8EDE4]">
-                                {loading ? (
-                                    <tr>
-                                        <td colSpan={8} className="px-4 py-10 text-center text-sm text-[#829184]">
-                                            Loading donation history...
-                                        </td>
-                                    </tr>
-                                ) : error ? (
+                                {error ? (
                                     <tr>
                                         <td colSpan={8} className="px-4 py-10 text-center text-sm text-red-600">
                                             {error}
