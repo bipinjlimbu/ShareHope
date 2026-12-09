@@ -410,7 +410,7 @@ def donation_payment_failure_view(request):
 
 @api_view(['GET'])
 @permission_classes([AllowAny])
-def donation_payment__view(request, donation_id):
+def donation_payment_view(request, donation_id):
     try:
         donation = Donation.objects.get(pk=donation_id)
     except Donation.DoesNotExist:
