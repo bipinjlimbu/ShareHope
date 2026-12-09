@@ -427,3 +427,15 @@ def donation_payment__view(request, donation_id):
         
         serializer = PaymentSerializer(payments, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
+    
+@api_view(['GET'])
+@permission_classes([AllowAny])
+def donation_payment_detail_view(request, payment_id):
+    try:
+        payment = Payment.objects.get(pk=payment_id)
+    except Payment.DoesNotExist:
+        return Response({'error': 'Payment not found.'}, status=status.HTTP_404_NOT_FOUND)
+    
+    if request.method == "GET":
+        serializer = PaymentSerializer(payment)
+        return Response(serializer.data, status=status.HTTP_200_OK)
