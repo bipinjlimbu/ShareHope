@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import User, NGO, PendingNGOChange, NGODocument, NGOMembership, NGOMembershipInvitation, Campaign, PendingCampaignChange, Donation, DonationItem, Testimonial, Notification
+from .models import User, NGO, PendingNGOChange, NGODocument, NGOMembership, NGOMembershipInvitation, Campaign, PendingCampaignChange, Donation, DonationItem, Payment, Testimonial, Notification
 
 class UserSerializer(serializers.ModelSerializer):
     class Meta:
@@ -117,6 +117,7 @@ class DonationSerializer(serializers.ModelSerializer):
     donor = serializers.SerializerMethodField()
     campaign = serializers.SerializerMethodField()
     items = serializers.SerializerMethodField()
+    payments = serializers.SerializerMethodField()
 
     def get_donor(self, obj):
         return UserSerializer(obj.donor).data
@@ -126,7 +127,10 @@ class DonationSerializer(serializers.ModelSerializer):
     
     def get_items(self, obj):
         return DonationItemSerializer(obj.items, many=True).data
-    
+
+    def get_payments(self, obj):
+        return PaymentSerializer(obj.payments, many=True).data
+
     class Meta:
         model = Donation
         fields = '__all__'
@@ -134,6 +138,11 @@ class DonationSerializer(serializers.ModelSerializer):
 class DonationItemSerializer(serializers.ModelSerializer):
     class Meta:
         model = DonationItem
+        fields = '__all__'
+        
+class PaymentSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Payment
         fields = '__all__'
         
 class TestimonialSerializer(serializers.ModelSerializer):
