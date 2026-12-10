@@ -1,8 +1,18 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { Donation } from "@/types/donation";
-import { getDonations } from "@/services/donationService";
+import type {
+    Donation,
+    DonationItemList,
+    DonationPaymentRecordList,
+} from "@/types/donation";
+import {
+    getDonations,
+    getDonationPayments,
+    getDonationItems,
+} from "@/services/donationService";
+import { getNGOByUser } from "@/services/ngoService";
+import { getProfile } from "@/services/profileService";
 import ReceivedDonationsSkeleton from "@/components/skeleton/ngo-admin-dashboard/ReceivedDonationsSkeleton";
 import {
     CalendarDays,
@@ -24,6 +34,10 @@ function StatusBadge({ status }: { status: string }) {
         REJECTED: "bg-red-50 text-red-700 border-red-200",
         CANCELLED: "bg-gray-50 text-gray-600 border-gray-200",
         SUCCESS: "bg-green-50 text-green-700 border-green-200",
+        PENDING: "bg-amber-50 text-amber-700 border-amber-200",
+        FAILED: "bg-red-50 text-red-700 border-red-200",
+        ACCEPTED: "bg-green-50 text-green-700 border-green-200",
+        REFUNDED: "bg-gray-50 text-gray-600 border-gray-200",
     };
 
     return (
@@ -32,13 +46,43 @@ function StatusBadge({ status }: { status: string }) {
         >
             {status === "SUCCESS"
                 ? "Payment Successful"
-                : status.charAt(0) + status.slice(1).toLowerCase()}
+                : status === "FAILED"
+                    ? "Payment Failed"
+                    : status === "PENDING"
+                        ? "Payment Pending"
+                        : status.charAt(0) + status.slice(1).toLowerCase()}
         </span>
     );
 }
 
+function getCampaignNGOId(donation: Donation): number | null {
+    const campaign = donation.campaign as unknown as {
+        ngo?: number | { id?: number };
+    };
+
+    if (typeof campaign.ngo === "number") {
+        return campaign.ngo;
+    }
+
+    if (
+        typeof campaign.ngo === "object" &&
+        campaign.ngo !== null &&
+        typeof campaign.ngo.id === "number"
+    ) {
+        return campaign.ngo.id;
+    }
+
+    return null;
+}
+
 export default function ReceivedDonationsPage() {
     const [donations, setDonations] = useState<Donation[]>([]);
+    const [donationPayments, setDonationPayments] = useState<
+        Record<number, DonationPaymentRecordList>
+    >({});
+    const [donationItems, setDonationItems] = useState<
+        Record<number, DonationItemList>
+    >({});
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
 
@@ -47,10 +91,62 @@ export default function ReceivedDonationsPage() {
 
         async function fetchDonations() {
             try {
+                const profile = await getProfile();
+
+                if (!profile.user) {
+                    throw new Error("Unable to retrieve user profile.");
+                }
+
+                const ngo = await getNGOByUser();
+
+                if (typeof ngo.id !== "number") {
+                    throw new Error("Unable to identify your NGO.");
+                }
+
                 const data = await getDonations();
 
+                if (!isMounted) return;
+
+                const ngoDonations = data.filter(
+                    (donation) => getCampaignNGOId(donation) === ngo.id
+                );
+
+                setDonations(ngoDonations);
+
+                const fundDonations = ngoDonations.filter(
+                    (donation) => donation.donation_type === "FUND"
+                );
+
+                const itemDonations = ngoDonations.filter(
+                    (donation) => donation.donation_type === "ITEM"
+                );
+
+                const [paymentResults, itemResults] = await Promise.all([
+                    Promise.all(
+                        fundDonations.map(async (donation) => {
+                            try {
+                                const payments = await getDonationPayments(donation.id);
+                                return [donation.id, payments] as const;
+                            } catch {
+                                return [donation.id, []] as const;
+                            }
+                        })
+                    ),
+                    Promise.all(
+                        itemDonations.map(async (donation) => {
+                            try {
+                                const items = await getDonationItems(donation.id);
+                                return [donation.id, items] as const;
+                            } catch {
+                                return [donation.id, donation.items || []] as const;
+                            }
+                        })
+                    ),
+                ]);
+
                 if (isMounted) {
-                    setDonations(data);
+                    setDonationPayments(Object.fromEntries(paymentResults));
+                    setDonationItems(Object.fromEntries(itemResults));
                 }
             } catch {
                 if (isMounted) {
@@ -250,32 +346,94 @@ export default function ReceivedDonationsPage() {
 
                                         {donation.donation_type === "FUND" ? (
                                             <div className="mt-5 grid grid-cols-1 gap-4 rounded-xl border border-[#E5EDE3] bg-[#F4F8F0] p-4 sm:grid-cols-2 sm:p-5">
-                                                <div>
-                                                    <p className="text-xs font-medium text-[#647568]">
-                                                        Donation Type
-                                                    </p>
+                                                {donationPayments[donation.id]?.length ? (
+                                                    donationPayments[donation.id].map((payment) => (
+                                                        <div
+                                                            key={payment.transaction_uuid}
+                                                            className="grid grid-cols-1 gap-4 sm:col-span-2 sm:grid-cols-2"
+                                                        >
+                                                            <div>
+                                                                <p className="text-xs font-medium text-[#647568]">
+                                                                    Donation Amount
+                                                                </p>
 
-                                                    <p className="mt-1 text-2xl font-bold text-[#166534]">
-                                                        Fund Donation
-                                                    </p>
-                                                </div>
+                                                                <p className="mt-1 text-2xl font-bold text-[#166534]">
+                                                                    {Number(payment.amount).toLocaleString("en-NP", {
+                                                                        minimumFractionDigits: 2,
+                                                                        maximumFractionDigits: 2,
+                                                                    })} {payment.currency}
+                                                                </p>
+                                                            </div>
 
-                                                <div className="sm:text-right">
-                                                    <p className="text-xs font-medium text-[#647568] sm:mb-1">
-                                                        Donation Status
-                                                    </p>
-                                                    <StatusBadge status={donation.status} />
-                                                </div>
+                                                            <div className="sm:text-right">
+                                                                <p className="text-xs font-medium text-[#647568] sm:mb-1">
+                                                                    Payment Status
+                                                                </p>
 
-                                                <div className="border-t border-[#DDE7D9] pt-3 sm:col-span-2">
-                                                    <p className="text-xs text-[#647568]">
-                                                        Donation Reference
-                                                    </p>
+                                                                <StatusBadge status={payment.status} />
+                                                            </div>
 
-                                                    <p className="mt-1 break-all text-sm font-medium text-[#526B56]">
-                                                        {donation.reference_number}
-                                                    </p>
-                                                </div>
+                                                            <div className="border-t border-[#DDE7D9] pt-3 sm:col-span-2">
+                                                                <p className="text-xs text-[#647568]">
+                                                                    Transaction ID
+                                                                </p>
+
+                                                                <p className="mt-1 break-all text-sm font-medium text-[#526B56]">
+                                                                    {payment.transaction_id || payment.transaction_uuid}
+                                                                </p>
+                                                            </div>
+
+                                                            <div className="border-t border-[#DDE7D9] pt-3 sm:col-span-2">
+                                                                <p className="text-xs text-[#647568]">
+                                                                    Payment Date
+                                                                </p>
+
+                                                                <p className="mt-1 text-sm font-medium text-[#526B56]">
+                                                                    {payment.paid_at
+                                                                        ? new Date(payment.paid_at).toLocaleDateString("en-NP", {
+                                                                            month: "short",
+                                                                            day: "2-digit",
+                                                                            year: "numeric",
+                                                                        })
+                                                                        : new Date(payment.created_at).toLocaleDateString("en-NP", {
+                                                                            month: "short",
+                                                                            day: "2-digit",
+                                                                            year: "numeric",
+                                                                        })}
+                                                                </p>
+                                                            </div>
+                                                        </div>
+                                                    ))
+                                                ) : (
+                                                    <>
+                                                        <div>
+                                                            <p className="text-xs font-medium text-[#647568]">
+                                                                Donation Type
+                                                            </p>
+
+                                                            <p className="mt-1 text-2xl font-bold text-[#166534]">
+                                                                Fund Donation
+                                                            </p>
+                                                        </div>
+
+                                                        <div className="sm:text-right">
+                                                            <p className="text-xs font-medium text-[#647568] sm:mb-1">
+                                                                Donation Status
+                                                            </p>
+                                                            <StatusBadge status={donation.status} />
+                                                        </div>
+
+                                                        <div className="border-t border-[#DDE7D9] pt-3 sm:col-span-2">
+                                                            <p className="text-xs text-[#647568]">
+                                                                Donation Reference
+                                                            </p>
+
+                                                            <p className="mt-1 break-all text-sm font-medium text-[#526B56]">
+                                                                {donation.reference_number}
+                                                            </p>
+                                                        </div>
+                                                    </>
+                                                )}
                                             </div>
                                         ) : (
                                             <div className="mt-5 rounded-xl border border-[#E5EDE3] bg-[#F4F8F0] p-4 sm:p-5">
@@ -284,7 +442,7 @@ export default function ReceivedDonationsPage() {
                                                 </p>
 
                                                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                                    {donation.items?.map((item) => (
+                                                    {donationItems[donation.id]?.map((item) => (
                                                         <div
                                                             key={item.id}
                                                             className="flex items-center justify-between gap-3 rounded-xl border border-[#E5EDE3] bg-white p-3"
@@ -297,6 +455,12 @@ export default function ReceivedDonationsPage() {
                                                                 <p className="mt-1 text-xs text-[#647568]">
                                                                     {item.quantity} {item.unit}
                                                                 </p>
+
+                                                                {item.description && (
+                                                                    <p className="mt-1 text-xs text-[#829184]">
+                                                                        {item.description}
+                                                                    </p>
+                                                                )}
                                                             </div>
 
                                                             <div className="flex shrink-0 items-center gap-2">
