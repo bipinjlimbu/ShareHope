@@ -7,6 +7,7 @@ import type {
     DonationCreateErrors,
     DonationPaymentRecord,
     DonationPaymentRecordList,
+    DonationItemList,
 } from "@/types/donation";
 
 export async function getDonations(): Promise<DonationListResponse> {
@@ -31,6 +32,12 @@ export async function getDonationPaymentById(paymentId: number): Promise<Donatio
     return (await authFetch(`/donation/payment-detail/${paymentId}/`, {
         method: "GET",
     })) as DonationPaymentRecord;
+}
+
+export async function getDonationItems(donationId: number): Promise<DonationItemList> {
+    return (await authFetch(`/donation/item/${donationId}/`, {
+        method: "GET",
+    })) as DonationItemList;
 }
 
 export async function donate(
