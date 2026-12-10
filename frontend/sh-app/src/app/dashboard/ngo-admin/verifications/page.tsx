@@ -12,20 +12,93 @@ import {
     Wallet,
     XCircle,
 } from "lucide-react";
-import type { Donation } from "@/types/donation";
-import { getDonations } from "@/services/donationService";
+import type {
+    Donation,
+    DonationItemList,
+    DonationPaymentRecordList,
+} from "@/types/donation";
+import {
+    getDonations,
+    getDonationPayments,
+    getDonationItems,
+} from "@/services/donationService";
+import { getNGOByUser } from "@/services/ngoService";
+import { getProfile } from "@/services/profileService";
 import DonationVerificationsSkeleton from "@/components/skeleton/ngo-admin-dashboard/DonationVerificationsSkeleton";
+
+function getCampaignNGOId(donation: Donation): number | null {
+    const campaign = donation.campaign as unknown as {
+        ngo?: number | { id?: number };
+    };
+
+    if (typeof campaign.ngo === "number") {
+        return campaign.ngo;
+    }
+
+    if (
+        typeof campaign.ngo === "object" &&
+        campaign.ngo !== null &&
+        typeof campaign.ngo.id === "number"
+    ) {
+        return campaign.ngo.id;
+    }
+
+    return null;
+}
 
 export default function DonationVerificationsPage() {
     const [pendingVerifications, setPendingVerifications] = useState<Donation[]>([]);
+    const [donationPayments, setDonationPayments] = useState<Record<number, DonationPaymentRecordList>>({});
+    const [donationItems, setDonationItems] = useState<Record<number, DonationItemList>>({});
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState("");
 
     useEffect(() => {
         async function fetchDonations() {
             try {
+                const profile = await getProfile();
+                if (!profile.user) throw new Error("Unable to retrieve user profile.");
+
+                const ngo = await getNGOByUser();
+                if (typeof ngo.id !== "number") throw new Error("Unable to identify your NGO.");
+
                 const data = await getDonations();
-                setPendingVerifications(data.filter((donation) => donation.status === "SUBMITTED"));
+
+                const ngoDonations = data.filter(
+                    (donation) =>
+                        getCampaignNGOId(donation) === ngo.id &&
+                        donation.status === "SUBMITTED"
+                );
+
+                setPendingVerifications(ngoDonations);
+
+                const [payments, items] = await Promise.all([
+                    Promise.all(
+                        ngoDonations
+                            .filter((donation) => donation.donation_type === "FUND")
+                            .map(async (donation) => {
+                                try {
+                                    return [donation.id, await getDonationPayments(donation.id)] as const;
+                                } catch {
+                                    return [donation.id, []] as const;
+                                }
+                            })
+                    ),
+                    Promise.all(
+                        ngoDonations
+                            .filter((donation) => donation.donation_type === "ITEM")
+                            .map(async (donation) => {
+                                try {
+                                    return [donation.id, await getDonationItems(donation.id)] as const;
+                                } catch {
+                                    return [donation.id, donation.items || []] as const;
+                                }
+                            })
+                    ),
+                ]);
+
+                setDonationPayments(Object.fromEntries(payments));
+                setDonationItems(Object.fromEntries(items));
             } catch {
                 setError("Failed to load pending donations. Please try again.");
             } finally {
@@ -40,7 +113,7 @@ export default function DonationVerificationsPage() {
     const itemDonations = pendingVerifications.filter((donation) => donation.donation_type === "ITEM").length;
 
     const formatDate = (date: string) =>
-        new Date(date).toLocaleDateString("en-US", {
+        new Date(date).toLocaleDateString("en-NP", {
             month: "short",
             day: "2-digit",
             year: "numeric",
@@ -109,24 +182,6 @@ export default function DonationVerificationsPage() {
                     ))}
                 </div>
 
-                <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 shadow-sm sm:p-5">
-                    <div className="flex items-start gap-3">
-                        <AlertCircle className="mt-0.5 shrink-0 text-amber-700" size={20} />
-
-                        <div>
-                            <h3 className="text-sm font-bold text-amber-800">
-                                Verification required
-                            </h3>
-
-                            <p className="mt-1 text-sm leading-relaxed text-amber-700">
-                                Confirm successful fund transactions using their payment
-                                records. For item donations, verify the physical items and
-                                their actual received quantities before confirming.
-                            </p>
-                        </div>
-                    </div>
-                </div>
-
                 <div className="rounded-2xl border border-[#E5EDE3] bg-white p-4 shadow-sm sm:p-5">
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <div>
@@ -155,13 +210,19 @@ export default function DonationVerificationsPage() {
 
                     <div className="mt-5 space-y-4">
                         {error ? (
-                            <p className="py-8 text-center text-sm text-red-600">
+                            <div className="rounded-xl border border-red-100 bg-red-50 p-5 text-center text-sm text-red-700">
                                 {error}
-                            </p>
+                            </div>
                         ) : pendingVerifications.length === 0 ? (
-                            <p className="py-8 text-center text-sm text-[#829184]">
-                                No donations are currently pending verification.
-                            </p>
+                            <div className="rounded-xl border border-dashed border-[#D5E3D0] bg-[#FAFCF8] p-10 text-center">
+                                <Package size={28} className="mx-auto text-[#29904C]" />
+                                <p className="mt-3 text-sm font-semibold text-[#183B2A]">
+                                    No pending donations
+                                </p>
+                                <p className="mt-1 text-xs text-[#829184]">
+                                    Donations requiring verification will appear here.
+                                </p>
+                            </div>
                         ) : (
                             pendingVerifications.map((donation) => (
                                 <div
@@ -192,15 +253,20 @@ export default function DonationVerificationsPage() {
                                                 {donation.campaign.title}
                                             </h3>
 
-                                            <p className="mt-1 text-sm text-[#647568]">
-                                                Donor: {donation.is_anonymous ? "Anonymous Donor" : donation.donor_name}
-                                            </p>
+                                            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-[#647568]">
+                                                <span>
+                                                    Donor: {donation.is_anonymous ? "Anonymous Donor" : donation.donor_name || "Unknown Donor"}
+                                                </span>
 
-                                            {!donation.is_anonymous && donation.donor_email && (
-                                                <p className="mt-1 text-sm text-[#647568]">
-                                                    {donation.donor_email}
-                                                </p>
-                                            )}
+                                                {!donation.is_anonymous && donation.donor_email && (
+                                                    <>
+                                                        <span className="hidden text-[#C1CBBE] sm:inline">•</span>
+                                                        <span className="text-xs text-[#829184]">
+                                                            {donation.donor_email}
+                                                        </span>
+                                                    </>
+                                                )}
+                                            </div>
                                         </div>
 
                                         <div className="mt-4 flex flex-wrap gap-2">
@@ -217,62 +283,141 @@ export default function DonationVerificationsPage() {
                                             </span>
                                         </div>
 
-                                        <div className="mt-5 rounded-xl border border-[#E5EDE3] bg-[#F4F8F0] p-4 sm:p-5">
-                                            {donation.donation_type === "FUND" ? (
-                                                <>
-                                                    <div>
-                                                        <p className="text-xs font-medium text-[#647568]">
-                                                            Donation Type
-                                                        </p>
+                                        {donation.donation_type === "FUND" ? (
+                                            <div className="mt-5 grid grid-cols-1 gap-4 rounded-xl border border-[#E5EDE3] bg-[#F4F8F0] p-4 sm:grid-cols-2 sm:p-5">
+                                                {donationPayments[donation.id]?.length ? (
+                                                    donationPayments[donation.id].map((payment) => (
+                                                        <div
+                                                            key={payment.transaction_uuid}
+                                                            className="grid grid-cols-1 gap-4 sm:col-span-2 sm:grid-cols-2"
+                                                        >
+                                                            <div>
+                                                                <p className="text-xs font-medium text-[#647568]">
+                                                                    Donation Amount
+                                                                </p>
 
-                                                        <p className="mt-1 text-lg font-bold text-[#166534]">
-                                                            Fund Donation
-                                                        </p>
-                                                    </div>
-
-                                                    <p className="mt-4 border-t border-[#DDE7D9] pt-3 text-sm leading-relaxed text-[#496052]">
-                                                        Fund donation submitted and awaiting NGO confirmation.
-                                                    </p>
-                                                </>
-                                            ) : (
-                                                <>
-                                                    <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-[#647568]">
-                                                        Items to Verify
-                                                    </p>
-
-                                                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                                        {donation.items.map((item) => (
-                                                            <div
-                                                                key={item.id}
-                                                                className="flex items-center justify-between gap-3 rounded-xl border border-[#E5EDE3] bg-white p-3"
-                                                            >
-                                                                <div>
-                                                                    <p className="text-sm font-semibold text-[#183B2A]">
-                                                                        {item.item_name}
-                                                                    </p>
-
-                                                                    <p className="mt-1 text-xs text-[#647568]">
-                                                                        Donated: {item.quantity} {item.unit}
-                                                                    </p>
-                                                                </div>
-
-                                                                <div className="flex shrink-0 items-center gap-2">
-                                                                    <span className="rounded-lg bg-[#F1F7ED] px-3 py-1.5 text-xs font-semibold text-[#166534]">
-                                                                        {item.condition}
-                                                                    </span>
-
-                                                                    <Package size={18} className="text-[#29904C]" />
-                                                                </div>
+                                                                <p className="mt-1 text-2xl font-bold text-[#166534]">
+                                                                    {Number(payment.amount).toLocaleString("en-NP", {
+                                                                        minimumFractionDigits: 2,
+                                                                        maximumFractionDigits: 2,
+                                                                    })} {payment.currency}
+                                                                </p>
                                                             </div>
-                                                        ))}
-                                                    </div>
 
-                                                    <p className="mt-4 border-t border-[#DDE7D9] pt-3 text-sm leading-relaxed text-[#496052]">
-                                                        Physical items are awaiting receipt verification.
-                                                    </p>
-                                                </>
-                                            )}
-                                        </div>
+                                                            <div className="sm:text-right">
+                                                                <p className="text-xs font-medium text-[#647568] sm:mb-1">
+                                                                    Payment Status
+                                                                </p>
+
+                                                                <span className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${payment.status === "SUCCESS" || payment.status === "ACCEPTED"
+                                                                    ? "bg-green-50 text-green-700"
+                                                                    : payment.status === "PENDING"
+                                                                        ? "bg-amber-50 text-amber-700"
+                                                                        : payment.status === "REFUNDED"
+                                                                            ? "bg-gray-100 text-gray-600"
+                                                                            : "bg-red-50 text-red-700"
+                                                                    }`}>
+                                                                    {payment.status}
+                                                                </span>
+                                                            </div>
+
+                                                            <div className="border-t border-[#DDE7D9] pt-3 sm:col-span-2">
+                                                                <p className="text-xs text-[#647568]">
+                                                                    Transaction ID
+                                                                </p>
+
+                                                                <p className="mt-1 break-all text-sm font-medium text-[#526B56]">
+                                                                    {payment.transaction_id || payment.transaction_uuid}
+                                                                </p>
+                                                            </div>
+
+                                                            <div className="border-t border-[#DDE7D9] pt-3 sm:col-span-2">
+                                                                <p className="text-xs text-[#647568]">
+                                                                    Payment Date
+                                                                </p>
+
+                                                                <p className="mt-1 text-sm font-medium text-[#526B56]">
+                                                                    {formatDate(payment.paid_at || payment.created_at)}
+                                                                </p>
+                                                            </div>
+                                                        </div>
+                                                    ))
+                                                ) : (
+                                                    <>
+                                                        <div>
+                                                            <p className="text-xs font-medium text-[#647568]">
+                                                                Donation Type
+                                                            </p>
+
+                                                            <p className="mt-1 text-2xl font-bold text-[#166534]">
+                                                                Fund Donation
+                                                            </p>
+                                                        </div>
+
+                                                        <div className="sm:text-right">
+                                                            <p className="text-xs font-medium text-[#647568] sm:mb-1">
+                                                                Donation Status
+                                                            </p>
+                                                            <span className="inline-flex rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700">
+                                                                SUBMITTED
+                                                            </span>
+                                                        </div>
+
+                                                        <div className="border-t border-[#DDE7D9] pt-3 sm:col-span-2">
+                                                            <p className="text-xs text-[#647568]">
+                                                                Donation Reference
+                                                            </p>
+
+                                                            <p className="mt-1 break-all text-sm font-medium text-[#526B56]">
+                                                                {donation.reference_number}
+                                                            </p>
+                                                        </div>
+                                                    </>
+                                                )}
+                                            </div>
+                                        ) : (
+                                            <div className="mt-5 rounded-xl border border-[#E5EDE3] bg-[#F4F8F0] p-4 sm:p-5">
+                                                <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-[#647568]">
+                                                    Donated Items
+                                                </p>
+
+                                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                                    {donationItems[donation.id]?.map((item) => (
+                                                        <div
+                                                            key={item.id}
+                                                            className="flex items-center justify-between gap-3 rounded-xl border border-[#E5EDE3] bg-white p-3"
+                                                        >
+                                                            <div>
+                                                                <p className="text-sm font-semibold text-[#183B2A]">
+                                                                    {item.item_name}
+                                                                </p>
+
+                                                                <p className="mt-1 text-xs text-[#647568]">
+                                                                    {item.quantity} {item.unit}
+                                                                </p>
+
+                                                                {item.description && (
+                                                                    <p className="mt-1 text-xs text-[#829184]">
+                                                                        {item.description}
+                                                                    </p>
+                                                                )}
+                                                            </div>
+
+                                                            <div className="flex shrink-0 items-center gap-2">
+                                                                <span className="rounded-lg bg-[#F1F7ED] px-3 py-1.5 text-xs font-semibold text-[#166534]">
+                                                                    {item.condition}
+                                                                </span>
+
+                                                                <Package
+                                                                    size={18}
+                                                                    className="text-[#29904C]"
+                                                                />
+                                                            </div>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        )}
                                     </div>
 
                                     <div className="mt-5 flex flex-col gap-3 border-t border-[#E8EDE4] pt-4 sm:flex-row sm:items-center sm:justify-between">
