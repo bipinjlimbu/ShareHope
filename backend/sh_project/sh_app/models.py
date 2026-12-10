@@ -185,9 +185,8 @@ class Donation(models.Model):
         ITEM = "ITEM", "Physical Item"
 
     class Status(models.TextChoices):
-        SUBMITTED = "SUBMITTED", "Submitted"
+        PENDING = "PENDING", "Pending"
         RECEIVED = "RECEIVED", "Received"
-        VERIFIED = "VERIFIED", "Verified"
         APPROVED = "APPROVED", "Approved"
         REJECTED = "REJECTED", "Rejected"
         CANCELLED = "CANCELLED", "Cancelled"
@@ -197,7 +196,7 @@ class Donation(models.Model):
     donor = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name="donations")
     donation_type = models.CharField(max_length=10, choices=DonationType.choices)
     is_anonymous = models.BooleanField(default=False)
-    status = models.CharField(max_length=20, choices=Status.choices, default=Status.SUBMITTED)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
     donor_name = models.CharField(max_length=150, blank=True)
     donor_email = models.EmailField(blank=True)
     donor_phone = models.CharField(max_length=20, blank=True)
@@ -244,7 +243,6 @@ class Payment(models.Model):
 class DonationVerification(models.Model):
     class Result(models.TextChoices):
         RECEIVED = "RECEIVED", "Received"
-        NOT_RECEIVED = "NOT_RECEIVED", "Not Received"
         DAMAGED = "DAMAGED", "Damaged"
 
     donation = models.ForeignKey(Donation, on_delete=models.PROTECT, related_name="verifications")
