@@ -63,20 +63,52 @@ export default function ReceivedDonationsSkeleton() {
                                 <div className="mt-4 h-7 w-32 rounded-lg bg-[#E5F2E1]" />
 
                                 <div className="mt-5 rounded-xl border border-[#E5EDE3] bg-[#F4F8F0] p-4 sm:p-5">
-                                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                    {item % 2 === 0 ? (
                                         <div>
-                                            <div className="h-3 w-24 rounded bg-[#E0E9DC]" />
-                                            <div className="mt-2 h-7 w-36 rounded bg-[#E8EDE4]" />
+                                            <div className="mb-3 h-3 w-28 rounded bg-[#E0E9DC]" />
+
+                                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                                {[1, 2].map((product) => (
+                                                    <div
+                                                        key={product}
+                                                        className="flex items-center justify-between gap-3 rounded-xl border border-[#E5EDE3] bg-white p-3"
+                                                    >
+                                                        <div>
+                                                            <div className="h-4 w-28 rounded bg-[#E8EDE4]" />
+                                                            <div className="mt-2 h-3 w-16 rounded bg-[#F0F3ED]" />
+                                                            <div className="mt-2 h-3 w-36 max-w-full rounded bg-[#F0F3ED]" />
+                                                        </div>
+
+                                                        <div className="h-6 w-14 rounded-lg bg-[#E5F2E1]" />
+                                                    </div>
+                                                ))}
+                                            </div>
                                         </div>
-                                        <div>
-                                            <div className="h-3 w-24 rounded bg-[#E0E9DC] sm:ml-auto" />
-                                            <div className="mt-2 h-6 w-28 rounded-full bg-[#E8EDE4] sm:ml-auto" />
-                                        </div>
-                                    </div>
-                                    <div className="mt-4 border-t border-[#DDE7D9] pt-3">
-                                        <div className="h-3 w-28 rounded bg-[#E0E9DC]" />
-                                        <div className="mt-2 h-4 w-52 max-w-full rounded bg-[#E8EDE4]" />
-                                    </div>
+                                    ) : (
+                                        <>
+                                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                                <div>
+                                                    <div className="h-3 w-24 rounded bg-[#E0E9DC]" />
+                                                    <div className="mt-2 h-7 w-36 rounded bg-[#E8EDE4]" />
+                                                </div>
+
+                                                <div>
+                                                    <div className="h-3 w-24 rounded bg-[#E0E9DC] sm:ml-auto" />
+                                                    <div className="mt-2 h-6 w-28 rounded-full bg-[#E8EDE4] sm:ml-auto" />
+                                                </div>
+                                            </div>
+
+                                            <div className="mt-4 border-t border-[#DDE7D9] pt-3">
+                                                <div className="h-3 w-28 rounded bg-[#E0E9DC]" />
+                                                <div className="mt-2 h-4 w-52 max-w-full rounded bg-[#E8EDE4]" />
+                                            </div>
+
+                                            <div className="mt-4 border-t border-[#DDE7D9] pt-3">
+                                                <div className="h-3 w-24 rounded bg-[#E0E9DC]" />
+                                                <div className="mt-2 h-4 w-36 rounded bg-[#E8EDE4]" />
+                                            </div>
+                                        </>
+                                    )}
                                 </div>
 
                                 <div className="mt-5 flex flex-col gap-3 border-t border-[#E8EDE4] pt-4 sm:flex-row sm:items-center sm:justify-between">
