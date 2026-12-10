@@ -459,3 +459,15 @@ def donation_item_view(request, donation_id):
         
         serializer = DonationItemSerializer(items, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
+    
+@api_view(['GET'])
+@permission_classes([AllowAny])
+def donation_item_detail_view(request, item_id):
+    try:
+        item = DonationItem.objects.get(pk=item_id)
+    except DonationItem.DoesNotExist:
+        return Response({'error': 'Donation item not found.'}, status=status.HTTP_404_NOT_FOUND)
+    
+    if request.method == "GET":
+        serializer = DonationItemSerializer(item)
+        return Response(serializer.data, status=status.HTTP_200_OK)
