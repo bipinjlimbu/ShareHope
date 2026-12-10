@@ -420,6 +420,7 @@ export default function ReceivedDonationsPage() {
                                                             <p className="text-xs font-medium text-[#647568] sm:mb-1">
                                                                 Donation Status
                                                             </p>
+
                                                             <StatusBadge status={donation.status} />
                                                         </div>
 
@@ -494,13 +495,15 @@ export default function ReceivedDonationsPage() {
                                                 View Details
                                             </button>
 
-                                            <button
-                                                disabled
-                                                className="inline-flex cursor-not-allowed items-center justify-center gap-2 rounded-xl bg-[#166534] px-4 py-2.5 text-sm font-semibold text-white opacity-50"
-                                            >
-                                                <CheckCircle2 size={16} />
-                                                Verify Donation
-                                            </button>
+                                            {["SUBMITTED", "RECEIVED"].includes(donation.status) && (
+                                                <button
+                                                    disabled
+                                                    className="inline-flex cursor-not-allowed items-center justify-center gap-2 rounded-xl bg-[#166534] px-4 py-2.5 text-sm font-semibold text-white opacity-50"
+                                                >
+                                                    <CheckCircle2 size={16} />
+                                                    Verify Donation
+                                                </button>
+                                            )}
                                         </div>
                                     </div>
                                 </div>
