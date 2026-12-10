@@ -40,6 +40,8 @@ export interface DonationItem {
     description: string;
 }
 
+export type DonationItemList = DonationItem[];
+
 export interface ItemDonationCreatePayload {
     campaign: number;
     donation_type: "ITEM";
