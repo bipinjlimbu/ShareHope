@@ -34,6 +34,7 @@ export const dashboardNavigation: Record<
         { label: "My Campaigns", href: "/dashboard/ngo-admin/campaigns", icon: "hand-heart" },
         { label: "Received Donations", href: "/dashboard/ngo-admin/donations", icon: "wallet" },
         { label: "Donation Verifications", href: "/dashboard/ngo-admin/verifications", icon: "shield-check" },
+        { label: "Item Delivery Tracking", href: "/dashboard/ngo-admin/item-deliveries", icon: "truck" },
         { label: "Staff Management", href: "/dashboard/ngo-admin/staff", icon: "users" },
         { label: "Donation History", href: "/dashboard/ngo-admin/history", icon: "history" },
         { label: "Reports & Analytics", href: "/dashboard/ngo-admin/reports", icon: "chart-no-axes-combined" },
