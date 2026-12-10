@@ -5,7 +5,7 @@ from .views.profile_view import profile_view, verify_email_view, resend_otp_view
 from .views.user_view import user_view, user_detail_view
 from .views.ngo_view import ngo_by_user_view, ngo_view, ngo_detail_view, pending_ngo_change_view, pending_ngo_change_detail_view, ngo_staff_view, ngo_staff_detail_view, ngo_staff_invitation_view, ngo_staff_invitation_detail_view
 from .views.campaign_view import campaign_view, campaign_detail_view, extend_end_date_view, pending_campaign_change_detail_view, pending_campaign_change_view
-from .views.donation_view import donation_view, donation_detail_view, donation_payment_success_view, donation_payment_failure_view, donation_payment_view, donation_payment_detail_view
+from .views.donation_view import donation_view, donation_detail_view, donation_payment_success_view, donation_payment_failure_view, donation_payment_view, donation_payment_detail_view, donation_item_view, donation_item_detail_view
 from .views.testimonial_view import testimonial_view, testimonial_detail_view
 from .views.notification_view import notification_view, notification_detail_view
 
@@ -44,6 +44,8 @@ urlpatterns = [
     path('donation/payment/success/', donation_payment_success_view, name='donation_payment_success'),
     path('donation/payment/failure/', donation_payment_failure_view, name='donation_payment_failure'),
     path('donation/payment/', donation_payment_view, name='donation_payment'),
+    path('donation/item/', donation_item_view, name='donation_item_list'),
+    path('donation/item/<int:pk>/', donation_item_detail_view, name='donation_item_detail'),    
     path('donation/payment/<int:payment_id>/', donation_payment_detail_view, name='donation_payment_detail'),
     path('testimonial/', testimonial_view, name='testimonial_list'),
     path('testimonial/<int:pk>/', testimonial_detail_view, name='testimonial_detail'),
