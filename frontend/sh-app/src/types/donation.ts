@@ -81,6 +81,16 @@ export interface DonationPayment {
     reference_number: string;
 }
 
+export interface DonationPaymentRecord {
+    amount: string;
+    currency: string;
+    transaction_id: string | null;
+    transaction_uuid: string;
+    status: DonationPaymentStatus;
+    paid_at: string | null;
+    created_at: string;
+}
+
 export interface DonationCreateResponse {
     message: string;
     payment?: DonationPayment;
