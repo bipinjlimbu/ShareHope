@@ -32,17 +32,6 @@ export default function DonationVerificationsSkeleton() {
                     ))}
                 </div>
 
-                <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 shadow-sm sm:p-5">
-                    <div className="flex items-start gap-3">
-                        <div className="mt-0.5 h-5 w-5 shrink-0 rounded-full bg-amber-200" />
-                        <div className="flex-1">
-                            <div className="h-4 w-40 rounded bg-amber-200" />
-                            <div className="mt-3 h-3 w-full rounded bg-amber-100" />
-                            <div className="mt-2 h-3 w-4/5 rounded bg-amber-100" />
-                        </div>
-                    </div>
-                </div>
-
                 <div className="rounded-2xl border border-[#E5EDE3] bg-white p-4 shadow-sm sm:p-5">
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <div>
@@ -74,11 +63,25 @@ export default function DonationVerificationsSkeleton() {
 
                                 <div className="mt-4 h-7 w-32 rounded-lg bg-[#E5F2E1]" />
 
-                                <div className="mt-5 rounded-xl border border-[#E5EDE3] bg-[#F4F8F0] p-4 sm:p-5">
-                                    <div className="h-3 w-28 rounded bg-[#DDE9D8]" />
-                                    <div className="mt-3 h-6 w-36 rounded bg-[#E5EDE3]" />
-                                    <div className="mt-4 border-t border-[#DDE7D9] pt-3">
-                                        <div className="h-3 w-3/4 rounded bg-[#E5EDE3]" />
+                                <div className="mt-5 grid grid-cols-1 gap-4 rounded-xl border border-[#E5EDE3] bg-[#F4F8F0] p-4 sm:grid-cols-2 sm:p-5">
+                                    <div>
+                                        <div className="h-3 w-28 rounded bg-[#DDE9D8]" />
+                                        <div className="mt-2 h-7 w-36 rounded bg-[#E5EDE3]" />
+                                    </div>
+
+                                    <div className="sm:text-right">
+                                        <div className="h-3 w-24 rounded bg-[#DDE9D8] sm:ml-auto" />
+                                        <div className="mt-2 h-6 w-24 rounded-full bg-amber-100 sm:ml-auto" />
+                                    </div>
+
+                                    <div className="border-t border-[#DDE7D9] pt-3 sm:col-span-2">
+                                        <div className="h-3 w-24 rounded bg-[#DDE9D8]" />
+                                        <div className="mt-2 h-4 w-3/4 rounded bg-[#E5EDE3]" />
+                                    </div>
+
+                                    <div className="border-t border-[#DDE7D9] pt-3 sm:col-span-2">
+                                        <div className="h-3 w-20 rounded bg-[#DDE9D8]" />
+                                        <div className="mt-2 h-4 w-32 rounded bg-[#E5EDE3]" />
                                     </div>
                                 </div>
 
