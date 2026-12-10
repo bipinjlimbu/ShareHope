@@ -91,6 +91,8 @@ export interface DonationPaymentRecord {
     created_at: string;
 }
 
+export type DonationPaymentRecordList = DonationPaymentRecord[];
+
 export interface DonationCreateResponse {
     message: string;
     payment?: DonationPayment;
