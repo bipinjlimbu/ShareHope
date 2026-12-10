@@ -14,6 +14,8 @@ import {
 } from "lucide-react";
 import type { Donation } from "@/types/donation";
 import { getDonations } from "@/services/donationService";
+import { getNGOByUser } from "@/services/ngoService";
+import { getProfile } from "@/services/profileService";
 import DonationHistorySkeleton from "@/components/skeleton/ngo-admin-dashboard/DonationHistorySkeleton";
 
 function StatusBadge({ status }: { status: string }) {
@@ -39,6 +41,26 @@ function StatusBadge({ status }: { status: string }) {
     );
 }
 
+function getCampaignNGOId(donation: Donation): number | null {
+    const campaign = donation.campaign as unknown as {
+        ngo?: number | { id?: number };
+    };
+
+    if (typeof campaign.ngo === "number") {
+        return campaign.ngo;
+    }
+
+    if (
+        typeof campaign.ngo === "object" &&
+        campaign.ngo !== null &&
+        typeof campaign.ngo.id === "number"
+    ) {
+        return campaign.ngo.id;
+    }
+
+    return null;
+}
+
 export default function DonationHistoryPage() {
     const [donations, setDonations] = useState<Donation[]>([]);
     const [loading, setLoading] = useState(true);
@@ -50,12 +72,19 @@ export default function DonationHistoryPage() {
                 setLoading(true);
                 setError("");
 
+                const profile = await getProfile();
+                if (!profile.user) throw new Error("Unable to retrieve user profile.");
+
+                const ngo = await getNGOByUser();
+                if (typeof ngo.id !== "number") throw new Error("Unable to identify your NGO.");
+
                 const response = await getDonations();
 
                 const completedDonations = response.filter(
                     (donation) =>
-                        donation.status === "APPROVED" ||
-                        donation.status === "VERIFIED"
+                        getCampaignNGOId(donation) === ngo.id &&
+                        (donation.status === "APPROVED" ||
+                            donation.status === "VERIFIED")
                 );
 
                 setDonations(completedDonations);
