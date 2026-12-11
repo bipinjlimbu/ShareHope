@@ -109,6 +109,9 @@ def process_fund_payment(payment, transaction_code=None):
         payment.save()
 
         donation = payment.donation
+        donation.status = Donation.Status.RECEIVED
+        donation.save()
+        
         campaign = donation.campaign
 
         message = f'Thank you for your donation to {campaign.title}. Your payment of {payment.amount} {payment.currency} was successful. Your reference number is {donation.reference_number}.'
