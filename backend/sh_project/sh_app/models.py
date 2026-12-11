@@ -185,7 +185,7 @@ class Donation(models.Model):
         ITEM = "ITEM", "Physical Item"
 
     class Status(models.TextChoices):
-        PENDING = "PENDING", "Pending"
+        SUBMITTED = "SUBMITTED", "Submitted"
         RECEIVED = "RECEIVED", "Received"
         APPROVED = "APPROVED", "Approved"
         REJECTED = "REJECTED", "Rejected"
