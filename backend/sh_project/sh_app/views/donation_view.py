@@ -264,7 +264,7 @@ def donation_view(request):
         donor=donor,
         donation_type=donation_type,
         is_anonymous=is_anonymous,
-        status=Donation.Status.SUBMITTED,
+        status=Donation.Status.PENDING,
         donor_name=donor.get_full_name() if donor else '',
         donor_email=donor.email if donor else '',
         donor_phone=donor.phone if donor else ''
@@ -315,7 +315,7 @@ def donation_view(request):
             send_email(
                 subject='Donation Submitted',
                 message=message,
-                recipient_list=[donor.email]
+                recipient=[donor.email]
             )
 
         Notification.objects.create(
