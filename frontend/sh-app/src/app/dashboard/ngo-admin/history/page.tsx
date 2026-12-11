@@ -21,12 +21,10 @@ import DonationHistorySkeleton from "@/components/skeleton/ngo-admin-dashboard/D
 function StatusBadge({ status }: { status: string }) {
     const styles: Record<string, string> = {
         APPROVED: "border-green-200 bg-green-50 text-green-700",
-        VERIFIED: "border-blue-200 bg-blue-50 text-blue-700",
     };
 
     const labels: Record<string, string> = {
         APPROVED: "Approved",
-        VERIFIED: "Verified",
     };
 
     return (
@@ -83,8 +81,7 @@ export default function DonationHistoryPage() {
                 const completedDonations = response.filter(
                     (donation) =>
                         getCampaignNGOId(donation) === ngo.id &&
-                        (donation.status === "APPROVED" ||
-                            donation.status === "VERIFIED")
+                        (donation.status === "APPROVED")
                 );
 
                 setDonations(completedDonations);
@@ -100,10 +97,6 @@ export default function DonationHistoryPage() {
 
     const approvedDonations = donations.filter(
         (donation) => donation.status === "APPROVED"
-    );
-
-    const verifiedDonations = donations.filter(
-        (donation) => donation.status === "VERIFIED"
     );
 
     const fundDonations = donations.filter(
@@ -161,8 +154,8 @@ export default function DonationHistoryPage() {
                     {[
                         { label: "Total Completed Records", value: donations.length, icon: History },
                         { label: "Approved Donations", value: approvedDonations.length, icon: CheckCircle2 },
-                        { label: "Verified Donations", value: verifiedDonations.length, icon: CheckCircle2 },
                         { label: "Fund Donations", value: fundDonations.length, icon: Wallet },
+                        { label: "Item Donations", value: itemDonations.length, icon: Package },
                     ].map((item) => (
                         <div
                             key={item.label}
