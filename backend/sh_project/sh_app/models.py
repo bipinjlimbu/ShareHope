@@ -196,7 +196,7 @@ class Donation(models.Model):
     donor = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name="donations")
     donation_type = models.CharField(max_length=10, choices=DonationType.choices)
     is_anonymous = models.BooleanField(default=False)
-    status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.SUBMITTED)
     donor_name = models.CharField(max_length=150, blank=True)
     donor_email = models.EmailField(blank=True)
     donor_phone = models.CharField(max_length=20, blank=True)
