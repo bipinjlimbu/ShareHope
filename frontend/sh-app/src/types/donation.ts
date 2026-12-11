@@ -4,7 +4,7 @@ import { Campaign } from "@/types/campaign";
 export type DonationType = "FUND" | "ITEM";
 
 export type DonationStatus =
-    | "PENDING"
+    | "SUBMITTED"
     | "RECEIVED"
     | "APPROVED"
     | "REJECTED"
