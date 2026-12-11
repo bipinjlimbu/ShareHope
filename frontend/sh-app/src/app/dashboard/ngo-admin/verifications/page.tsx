@@ -67,7 +67,7 @@ export default function DonationVerificationsPage() {
                 const ngoDonations = data.filter(
                     (donation) =>
                         getCampaignNGOId(donation) === ngo.id &&
-                        donation.status === "SUBMITTED"
+                        donation.status === "RECEIVED"
                 );
 
                 setPendingVerifications(ngoDonations);
