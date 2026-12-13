@@ -17,7 +17,7 @@ import { sendNGOStaffInvitation } from "@/services/ngoService";
 import type { User } from "@/types/user";
 import type { NGOStaffInvitationPayload } from "@/types/ngo";
 import ConfirmationModal from "@/components/common/ConfirmationModal";
-import NGOStaffInvitationUsersListModalSkeleton from "@/components/skeleton/dashboard/NGOStaffInvitationUsersListModalSkeleton";
+import NGOStaffInvitationUsersListModalSkeleton from "@/components/skeleton/ngo-admin/NGOStaffInvitationUsersListModalSkeleton";
 
 interface NGOStaffInvitationUsersListModalProps {
     isOpen: boolean;

@@ -13,7 +13,7 @@ import {
 } from "@/services/donationService";
 import { getNGOByUser } from "@/services/ngoService";
 import { getProfile } from "@/services/profileService";
-import ReceivedDonationsSkeleton from "@/components/skeleton/ngo-admin-dashboard/ReceivedDonationsSkeleton";
+import ReceivedDonationsSkeleton from "@/components/skeleton/ngo-admin/ReceivedDonationsSkeleton";
 import {
     CalendarDays,
     CheckCircle2,

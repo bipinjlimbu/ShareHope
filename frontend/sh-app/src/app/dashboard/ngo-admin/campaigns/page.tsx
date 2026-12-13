@@ -31,7 +31,7 @@ import type {
     CampaignStatus,
 } from "@/types/campaign";
 import CampaignDetailsModal from "@/components/dashboard/CampaignDetailsModal";
-import CampaignsSkeleton from "@/components/skeleton/ngo-admin-dashboard/CampaignsSkeleton";
+import CampaignsSkeleton from "@/components/skeleton/ngo-admin/CampaignsSkeleton";
 import CreateCampaignForm from "@/components/form/CreateCampaignForm";
 import EditCampaignForm from "@/components/form/EditCampaignForm";
 import ExtendCampaignForm from "@/components/form/ExtendCampaignForm";

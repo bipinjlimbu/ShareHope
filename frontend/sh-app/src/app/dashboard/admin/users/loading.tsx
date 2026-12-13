@@ -1,4 +1,4 @@
-import UsersSkeleton from "@/components/skeleton/admin-dashboard/UsersSkeleton";
+import UsersSkeleton from "@/components/skeleton/admin/UsersSkeleton";
 
 export default function UsersLoading() {
     return <UsersSkeleton />;

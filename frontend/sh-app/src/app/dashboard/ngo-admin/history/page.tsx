@@ -16,7 +16,7 @@ import type { Donation } from "@/types/donation";
 import { getDonations } from "@/services/donationService";
 import { getNGOByUser } from "@/services/ngoService";
 import { getProfile } from "@/services/profileService";
-import DonationHistorySkeleton from "@/components/skeleton/ngo-admin-dashboard/DonationHistorySkeleton";
+import DonationHistorySkeleton from "@/components/skeleton/ngo-admin/DonationHistorySkeleton";
 
 function StatusBadge({ status }: { status: string }) {
     const styles: Record<string, string> = {

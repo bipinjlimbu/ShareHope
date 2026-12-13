@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import OverviewSkeleton from "@/components/skeleton/admin-dashboard/OverviewSkeleton";
+import OverviewSkeleton from "@/components/skeleton/admin/OverviewSkeleton";
 import {
     ArrowRight,
     ArrowUpRight,

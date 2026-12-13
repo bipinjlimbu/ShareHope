@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import OverviewSkeleton from "@/components/skeleton/ngo-admin-dashboard/OverviewSkeleton";
+import OverviewSkeleton from "@/components/skeleton/ngo-admin/OverviewSkeleton";
 import EditNGOForm from "@/components/form/EditNGOForm";
 import ConfirmationModal from "@/components/common/ConfirmationModal";
 import {

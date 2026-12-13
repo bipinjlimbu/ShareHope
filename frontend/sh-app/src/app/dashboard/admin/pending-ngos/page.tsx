@@ -21,10 +21,10 @@ import type {
     PendingNGOChange,
 } from "@/types/ngo";
 
-import PendingNGOsSection from "@/components/admin-dashboard/PendingNGOsSection";
-import PendingNGOChangesSection from "@/components/admin-dashboard/PendingNGOChangesSection";
-import PendingNGOsSkeleton from "@/components/skeleton/admin-dashboard/PendingNGOsSkeleton";
-import PendingNGOChangeDetailsModal from "@/components/dashboard/PendingNGOChangeDetailsModal";
+import PendingNGOsSection from "@/components/admin/PendingNGOsSection";
+import PendingNGOChangesSection from "@/components/admin/PendingNGOChangesSection";
+import PendingNGOsSkeleton from "@/components/skeleton/admin/PendingNGOsSkeleton";
+import PendingNGOChangeDetailsModal from "@/components/admin/PendingNGOChangeDetailsModal";
 import NGODetailsModal from "@/components/dashboard/NGODetailsModal";
 import ConfirmationModal from "@/components/common/ConfirmationModal";
 import { useToast } from "@/components/toast/ToastProvider";

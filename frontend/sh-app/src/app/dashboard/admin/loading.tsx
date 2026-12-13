@@ -1,4 +1,4 @@
-import OverviewSkeleton from "@/components/skeleton/admin-dashboard/OverviewSkeleton";
+import OverviewSkeleton from "@/components/skeleton/admin/OverviewSkeleton";
 
 export default function OverviewLoading() {
     return <OverviewSkeleton />;

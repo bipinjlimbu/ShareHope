@@ -22,9 +22,9 @@ import {
 } from "@/services/ngoService";
 import { NGOMembership, NGOStaffResponse } from "@/types/ngo";
 import { User } from "@/types/user";
-import StaffManagementSkeleton from "@/components/skeleton/ngo-admin-dashboard/StaffManagementSkeleton";
-import NGOStaffDetailsModal from "@/components/dashboard/NGOStaffDetailsModal";
-import NGOStaffInvitationUsersListModal from "@/components/dashboard/NGOStaffInvitationUsersListModal";
+import StaffManagementSkeleton from "@/components/skeleton/ngo-admin/StaffManagementSkeleton";
+import NGOStaffDetailsModal from "@/components/ngo-admin/NGOStaffDetailsModal";
+import NGOStaffInvitationUsersListModal from "@/components/ngo-admin/NGOStaffInvitationUsersListModal";
 import RegisterNGOStaffForm from "@/components/form/RegisterNGOStaffForm";
 import ConfirmationModal from "@/components/common/ConfirmationModal";
 

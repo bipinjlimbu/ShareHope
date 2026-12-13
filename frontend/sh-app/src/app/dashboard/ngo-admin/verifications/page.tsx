@@ -24,7 +24,7 @@ import {
 } from "@/services/donationService";
 import { getNGOByUser } from "@/services/ngoService";
 import { getProfile } from "@/services/profileService";
-import DonationVerificationsSkeleton from "@/components/skeleton/ngo-admin-dashboard/DonationVerificationsSkeleton";
+import DonationVerificationsSkeleton from "@/components/skeleton/ngo-admin/DonationVerificationsSkeleton";
 
 function getCampaignNGOId(donation: Donation): number | null {
     const campaign = donation.campaign as unknown as {

@@ -28,7 +28,7 @@ import type {
 } from "@/types/testimonial";
 
 import { useToast } from "@/components/toast/ToastProvider";
-import TestimonialsSkeleton from "@/components/skeleton/admin-dashboard/TestimonialsSkeleton";
+import TestimonialsSkeleton from "@/components/skeleton/admin/TestimonialsSkeleton";
 import TestimonialDetailsModal from "@/components/dashboard/TestimonialDetailsModal";
 import ConfirmationModal from "@/components/common/ConfirmationModal";
 

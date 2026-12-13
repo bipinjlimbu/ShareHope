@@ -16,7 +16,7 @@ import {
 import { getNGOStaffById, getNGOById } from "@/services/ngoService";
 import type { NGOStaffDetailResponse, NGOListItem } from "@/types/ngo";
 import type { User } from "@/types/user";
-import NGOStaffDetailsModalSkeleton from "@/components/skeleton/dashboard/NGOStaffDetailsModalSkeleton";
+import NGOStaffDetailsModalSkeleton from "@/components/skeleton/ngo-admin/NGOStaffDetailsModalSkeleton";
 
 interface NGOStaffDetailsModalProps {
     membershipId: number;

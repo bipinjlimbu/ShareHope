@@ -1,4 +1,4 @@
-import PendingCampaignsSkeleton from "@/components/skeleton/admin-dashboard/PendingCampaignsSkeleton";
+import PendingCampaignsSkeleton from "@/components/skeleton/admin/PendingCampaignsSkeleton";
 
 export default function PendingCampaignsLoading() {
     return <PendingCampaignsSkeleton />;

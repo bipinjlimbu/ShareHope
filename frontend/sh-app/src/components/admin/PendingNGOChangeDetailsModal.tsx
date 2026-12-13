@@ -3,17 +3,27 @@
 import { useEffect, useState } from "react";
 import {
     AlertCircle,
+    Building2,
     CalendarDays,
     Clock3,
     ImageIcon,
     MinusCircle,
     X,
 } from "lucide-react";
-import { getPendingCampaignChangeById } from "@/services/campaignService";
-import type { PendingCampaignChange } from "@/types/campaign";
-import PendingCampaignChangeDetailsModalSkeleton from "@/components/skeleton/admin-dashboard/PendingCampaignChangeDetailsModalSkeleton";
 
-interface PendingCampaignChangeDetailsModalProps {
+import {
+    getNGOById,
+    getPendingNGOChangeById,
+} from "@/services/ngoService";
+
+import type {
+    NGOListItem,
+    PendingNGOChange,
+} from "@/types/ngo";
+
+import PendingNGOChangeDetailsModalSkeleton from "@/components/skeleton/admin/PendingNGOChangeDetailsModalSkeleton";
+
+interface PendingNGOChangeDetailsModalProps {
     isOpen: boolean;
     changeId: number | null;
     onClose: () => void;
@@ -35,7 +45,19 @@ function getImageUrl(image: string | null | undefined): string | null {
     return `${API_URL}${image.startsWith("/") ? "" : "/"}${image}`;
 }
 
-function formatDate(value: string | null): string {
+function getRelatedNGOId(change: PendingNGOChange): number {
+    return typeof change.ngo === "number" ? change.ngo : change.ngo.id;
+}
+
+function getRequesterName(change: PendingNGOChange): string {
+    const firstName = change.submitted_by?.first_name?.trim() ?? "";
+    const lastName = change.submitted_by?.last_name?.trim() ?? "";
+    const fullName = `${firstName} ${lastName}`.trim();
+
+    return fullName || change.submitted_by?.username || "Unknown user";
+}
+
+function formatDate(value: string | null | undefined): string {
     if (!value) return "Not specified";
 
     const date = new Date(value);
@@ -54,32 +76,6 @@ function formatDate(value: string | null): string {
 
 function normalizeText(value: string | null | undefined): string {
     return (value ?? "").trim();
-}
-
-function normalizeAmount(value: string | null): string {
-    if (value === null || value === "") return "";
-
-    const numericValue = Number(value);
-
-    return Number.isFinite(numericValue)
-        ? String(numericValue)
-        : value.trim();
-}
-
-function normalizeNumber(value: number | null): string {
-    return value === null ? "" : String(value);
-}
-
-function normalizeDate(value: string | null): string {
-    if (!value) return "";
-
-    const date = new Date(value);
-
-    if (Number.isNaN(date.getTime())) {
-        return value.trim();
-    }
-
-    return date.toISOString().slice(0, 10);
 }
 
 function areImagesEqual(
@@ -175,7 +171,7 @@ function ComparisonImage({
                     <img
                         src={image}
                         alt={alt}
-                        className="h-full w-full object-cover"
+                        className="h-full w-full object-contain"
                         onError={() => setImageFailed(true)}
                     />
                 ) : (
@@ -192,11 +188,11 @@ function ComparisonImage({
 function ComparisonImageSection({
     currentImage,
     proposedImage,
-    campaignTitle,
+    ngoName,
 }: {
     currentImage: string | null;
     proposedImage: string | null;
-    campaignTitle: string;
+    ngoName: string;
 }) {
     const hasChanged = !areImagesEqual(currentImage, proposedImage);
 
@@ -204,7 +200,7 @@ function ComparisonImageSection({
         <div>
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <h4 className="text-sm font-semibold text-[#35543B]">
-                    Campaign Image
+                    NGO Logo
                 </h4>
 
                 {!hasChanged && <NoChangeBadge />}
@@ -218,15 +214,15 @@ function ComparisonImageSection({
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <ComparisonImage
-                    label="Existing Image"
+                    label="Existing Logo"
                     image={getImageUrl(currentImage)}
-                    alt={campaignTitle}
+                    alt={`${ngoName} existing logo`}
                 />
 
                 <ComparisonImage
-                    label="Proposed Image"
+                    label="Proposed Logo"
                     image={getImageUrl(proposedImage)}
-                    alt={`Proposed ${campaignTitle}`}
+                    alt={`${ngoName} proposed logo`}
                 />
             </div>
         </div>
@@ -251,15 +247,17 @@ function getErrorMessage(error: unknown): string {
         }
     }
 
-    return "Unable to load campaign edit details. Please try again.";
+    return "Unable to load NGO profile change details. Please try again.";
 }
 
-export default function PendingCampaignChangeDetailsModal({
+export default function PendingNGOChangeDetailsModal({
     isOpen,
     changeId,
     onClose,
-}: PendingCampaignChangeDetailsModalProps) {
-    const [change, setChange] = useState<PendingCampaignChange | null>(null);
+}: PendingNGOChangeDetailsModalProps) {
+    const [change, setChange] = useState<PendingNGOChange | null>(null);
+    const [ngo, setNgo] = useState<NGOListItem | null>(null);
+
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [retryCount, setRetryCount] = useState(0);
@@ -267,6 +265,7 @@ export default function PendingCampaignChangeDetailsModal({
     useEffect(() => {
         if (!isOpen || changeId === null) {
             setChange(null);
+            setNgo(null);
             setError(null);
             return;
         }
@@ -277,16 +276,24 @@ export default function PendingCampaignChangeDetailsModal({
             setIsLoading(true);
             setError(null);
             setChange(null);
+            setNgo(null);
 
             try {
-                const response = await getPendingCampaignChangeById(changeId);
+                const changeResponse = await getPendingNGOChangeById(changeId);
+
+                if (!isActive) return;
+
+                setChange(changeResponse);
+
+                const ngoId = getRelatedNGOId(changeResponse);
+                const ngoResponse = await getNGOById(ngoId);
 
                 if (isActive) {
-                    setChange(response);
+                    setNgo(ngoResponse);
                 }
             } catch (err: unknown) {
                 console.error(
-                    "Failed to fetch pending campaign change details:",
+                    "Failed to fetch pending NGO change details:",
                     err
                 );
 
@@ -312,30 +319,10 @@ export default function PendingCampaignChangeDetailsModal({
     }
 
     if (isLoading) {
-        return <PendingCampaignChangeDetailsModalSkeleton />;
+        return <PendingNGOChangeDetailsModalSkeleton />;
     }
 
-    const campaign = change?.campaign;
-    const currency = campaign?.currency || "NPR";
-
-    const formatAmount = (amount: string | null) => {
-        if (amount === null || amount === "") return "Not specified";
-
-        const numericAmount = Number(amount);
-
-        if (!Number.isFinite(numericAmount)) {
-            return `${currency} ${amount}`;
-        }
-
-        return `${currency} ${numericAmount.toLocaleString("en-NP")}`;
-    };
-
-    const formatQuantity = (quantity: number | null) => {
-        if (quantity === null) return "Not specified";
-
-        return `${quantity.toLocaleString("en-NP")} ${campaign?.goal_item_name || "items"
-            }`;
-    };
+    const ngoName = ngo?.name || change?.name || "NGO";
 
     return (
         <div
@@ -349,7 +336,7 @@ export default function PendingCampaignChangeDetailsModal({
             <section
                 role="dialog"
                 aria-modal="true"
-                aria-labelledby="campaign-change-details-title"
+                aria-labelledby="ngo-change-details-title"
                 className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-[#E5EDE3] bg-[#FFFCF6] shadow-2xl"
             >
                 <header className="flex shrink-0 items-start justify-between gap-4 border-b border-[#E5EDE3] bg-white px-5 py-5 sm:px-7">
@@ -368,22 +355,22 @@ export default function PendingCampaignChangeDetailsModal({
                         </div>
 
                         <h2
-                            id="campaign-change-details-title"
+                            id="ngo-change-details-title"
                             className="mt-3 text-xl font-bold text-[#183B2A] sm:text-2xl"
                         >
-                            Campaign Change Details
+                            NGO Profile Change Details
                         </h2>
 
                         <p className="mt-1 text-sm text-[#647568]">
-                            Compare the existing campaign with the NGO's
-                            proposed modifications.
+                            Compare the existing NGO profile with the
+                            organization&apos;s proposed modifications.
                         </p>
                     </div>
 
                     <button
                         type="button"
                         onClick={onClose}
-                        aria-label="Close campaign change details"
+                        aria-label="Close NGO change details"
                         className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#E5EDE3] bg-white text-[#647568] transition hover:bg-[#F1F7ED] hover:text-[#183B2A]"
                     >
                         <X size={19} />
@@ -415,7 +402,7 @@ export default function PendingCampaignChangeDetailsModal({
                                 Try again
                             </button>
                         </div>
-                    ) : change && campaign ? (
+                    ) : change && ngo ? (
                         <div className="space-y-6">
                             <section className="rounded-2xl border border-[#E5EDE3] bg-white p-4 sm:p-5">
                                 <h3 className="text-base font-bold text-[#183B2A]">
@@ -440,9 +427,7 @@ export default function PendingCampaignChangeDetailsModal({
                                         </p>
 
                                         <p className="mt-2 break-words text-sm font-semibold text-[#35543B]">
-                                            {change.submitted_by?.first_name ||
-                                                change.submitted_by?.username ||
-                                                "Unknown user"}
+                                            {getRequesterName(change)}
                                         </p>
                                     </div>
 
@@ -451,9 +436,16 @@ export default function PendingCampaignChangeDetailsModal({
                                             NGO
                                         </p>
 
-                                        <p className="mt-2 break-words text-sm font-semibold text-[#35543B]">
-                                            {campaign.ngo?.name ||
-                                                "NGO not specified"}
+                                        <p className="mt-2 flex items-center gap-1.5 break-words text-sm font-semibold text-[#35543B]">
+                                            <Building2
+                                                size={14}
+                                                className="shrink-0"
+                                            />
+                                            {ngo.name || "NGO not specified"}
+                                        </p>
+
+                                        <p className="mt-1 text-xs text-[#829184]">
+                                            NGO #{ngo.id}
                                         </p>
                                     </div>
                                 </div>
@@ -462,7 +454,7 @@ export default function PendingCampaignChangeDetailsModal({
                             <section className="rounded-2xl border border-[#E5EDE3] bg-white p-4 sm:p-5">
                                 <div className="mb-5">
                                     <h3 className="text-base font-bold text-[#183B2A]">
-                                        Campaign Comparison
+                                        NGO Profile Comparison
                                     </h3>
 
                                     <p className="mt-1 text-xs leading-5 text-[#829184]">
@@ -473,23 +465,43 @@ export default function PendingCampaignChangeDetailsModal({
                                 </div>
 
                                 <ComparisonImageSection
-                                    currentImage={campaign.campaign_image}
-                                    proposedImage={change.campaign_image}
-                                    campaignTitle={campaign.title}
+                                    currentImage={ngo.ngo_logo}
+                                    proposedImage={change.ngo_logo}
+                                    ngoName={ngoName}
                                 />
 
                                 <div className="mt-5 border-t border-[#EDF2E9]">
                                     <ComparisonField
-                                        label="Campaign Title"
+                                        label="NGO Name"
                                         currentValue={
-                                            campaign.title || "Not specified"
+                                            ngo.name || "Not specified"
                                         }
                                         proposedValue={
-                                            change.title || "Not specified"
+                                            change.name || "Not specified"
                                         }
                                         hasChanged={
-                                            normalizeText(campaign.title) !==
-                                            normalizeText(change.title)
+                                            normalizeText(ngo.name) !==
+                                            normalizeText(change.name)
+                                        }
+                                    />
+
+                                    <ComparisonField
+                                        label="Registration Number"
+                                        currentValue={
+                                            ngo.registration_number ||
+                                            "Not specified"
+                                        }
+                                        proposedValue={
+                                            change.registration_number ||
+                                            "Not specified"
+                                        }
+                                        hasChanged={
+                                            normalizeText(
+                                                ngo.registration_number
+                                            ) !==
+                                            normalizeText(
+                                                change.registration_number
+                                            )
                                         }
                                     />
 
@@ -497,7 +509,7 @@ export default function PendingCampaignChangeDetailsModal({
                                         label="Description"
                                         currentValue={
                                             <p className="whitespace-pre-wrap">
-                                                {campaign.description ||
+                                                {ngo.description ||
                                                     "Not specified"}
                                             </p>
                                         }
@@ -508,46 +520,50 @@ export default function PendingCampaignChangeDetailsModal({
                                             </p>
                                         }
                                         hasChanged={
-                                            normalizeText(campaign.description) !==
+                                            normalizeText(ngo.description) !==
                                             normalizeText(change.description)
                                         }
                                     />
 
                                     <ComparisonField
-                                        label="Fund Goal"
-                                        currentValue={formatAmount(
-                                            campaign.goal_amount
-                                        )}
-                                        proposedValue={formatAmount(
-                                            change.goal_amount
-                                        )}
+                                        label="Email Address"
+                                        currentValue={
+                                            ngo.email || "Not specified"
+                                        }
+                                        proposedValue={
+                                            change.email || "Not specified"
+                                        }
                                         hasChanged={
-                                            normalizeAmount(campaign.goal_amount) !==
-                                            normalizeAmount(change.goal_amount)
+                                            normalizeText(ngo.email) !==
+                                            normalizeText(change.email)
                                         }
                                     />
 
                                     <ComparisonField
-                                        label="Item Goal"
-                                        currentValue={formatQuantity(
-                                            campaign.goal_quantity
-                                        )}
-                                        proposedValue={formatQuantity(
-                                            change.goal_quantity
-                                        )}
+                                        label="Phone Number"
+                                        currentValue={
+                                            ngo.phone || "Not specified"
+                                        }
+                                        proposedValue={
+                                            change.phone || "Not specified"
+                                        }
                                         hasChanged={
-                                            normalizeNumber(campaign.goal_quantity) !==
-                                            normalizeNumber(change.goal_quantity)
+                                            normalizeText(ngo.phone) !==
+                                            normalizeText(change.phone)
                                         }
                                     />
 
                                     <ComparisonField
-                                        label="Campaign End Date"
-                                        currentValue={formatDate(campaign.end_date)}
-                                        proposedValue={formatDate(change.end_date)}
+                                        label="Address"
+                                        currentValue={
+                                            ngo.address || "Not specified"
+                                        }
+                                        proposedValue={
+                                            change.address || "Not specified"
+                                        }
                                         hasChanged={
-                                            normalizeDate(campaign.end_date) !==
-                                            normalizeDate(change.end_date)
+                                            normalizeText(ngo.address) !==
+                                            normalizeText(change.address)
                                         }
                                     />
                                 </div>
@@ -557,14 +573,14 @@ export default function PendingCampaignChangeDetailsModal({
                                 <p className="text-sm leading-6 text-amber-800">
                                     Review the proposed values carefully before
                                     making an approval decision. The existing
-                                    campaign remains unchanged until the edit
-                                    request is processed.
+                                    NGO profile remains unchanged until this
+                                    edit request is processed.
                                 </p>
                             </div>
                         </div>
                     ) : (
                         <div className="flex min-h-72 items-center justify-center text-sm text-[#647568]">
-                            Campaign change details are unavailable.
+                            NGO profile change details are unavailable.
                         </div>
                     )}
                 </div>
