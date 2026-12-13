@@ -27,7 +27,7 @@ import ConfirmationModal from "@/components/common/ConfirmationModal";
 import PendingCampaignsSkeleton from "@/components/skeleton/admin-dashboard/PendingCampaignsSkeleton";
 import PendingCampaignsSection from "@/components/admin-dashboard/PendingCampaignsSection";
 import PendingCampaignChangesSection from "@/components/admin-dashboard/PendingCampaignChangesSection";
-import PendingCampaignChangeDetailsModal from "@/components/admin-dashboard/PendingCampaignChangeDetailsModal";
+import PendingCampaignChangeDetailsModal from "@/components/dashboard/PendingCampaignChangeDetailsModal";
 import { useToast } from "@/components/toast/ToastProvider";
 
 const MINIMUM_LOADING_TIME = 500;
