@@ -14,15 +14,16 @@ import {
 import { getNGOByUser } from "@/services/ngoService";
 import { getProfile } from "@/services/profileService";
 import ReceivedDonationsSkeleton from "@/components/skeleton/ngo-admin/ReceivedDonationsSkeleton";
+import DonationDetailsModal from "@/components/dashboard/DonationDetailsModal";
 import {
     CalendarDays,
     CheckCircle2,
-    Clock3,
     Eye,
     Layers3,
     Package,
     Search,
     Wallet,
+    Clock3,
 } from "lucide-react";
 
 function StatusBadge({ status }: { status: string }) {
@@ -82,6 +83,7 @@ export default function ReceivedDonationsPage() {
     const [donationItems, setDonationItems] = useState<
         Record<number, DonationItemList>
     >({});
+    const [selectedDonation, setSelectedDonation] = useState<Donation | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
 
@@ -487,8 +489,9 @@ export default function ReceivedDonationsPage() {
 
                                         <div className="flex flex-col gap-2 sm:flex-row">
                                             <button
-                                                disabled
-                                                className="inline-flex cursor-not-allowed items-center justify-center gap-2 rounded-xl border border-[#DDE7D9] bg-white px-4 py-2.5 text-sm font-semibold text-[#166534] opacity-50"
+                                                type="button"
+                                                onClick={() => setSelectedDonation(donation)}
+                                                className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#DDE7D9] bg-white px-4 py-2.5 text-sm font-semibold text-[#166534] transition hover:border-[#29904C] hover:bg-[#F1F7ED]"
                                             >
                                                 <Eye size={16} />
                                                 View Details
@@ -515,6 +518,15 @@ export default function ReceivedDonationsPage() {
                     </p>
                 </div>
             </div>
+
+            {selectedDonation && (
+                <DonationDetailsModal
+                    donation={selectedDonation}
+                    payments={donationPayments[selectedDonation.id] || []}
+                    items={donationItems[selectedDonation.id] || []}
+                    onClose={() => setSelectedDonation(null)}
+                />
+            )}
         </main>
     );
 }
