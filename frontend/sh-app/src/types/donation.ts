@@ -123,4 +123,35 @@ export interface DonationCreateErrors {
     [key: string]: unknown;
 }
 
+export interface DonationVerificationResponse {
+    message: string;
+}
+
+export interface AcceptFundDonationPayload {
+    transaction_uuid: string;
+    transaction_id: string;
+    notes?: string;
+    evidence_image: File;
+}
+
+export interface AcceptItemDonationPayload {
+    notes?: string;
+    evidence_image: File;
+}
+
+export interface RejectFundDonationPayload {
+    transaction_uuid: string;
+    notes?: string;
+}
+
+export interface RejectItemDonationPayload {
+    notes?: string;
+    evidence_image?: File;
+}
+
+export interface DamagedItemDonationPayload {
+    notes?: string;
+    evidence_image: File;
+}
+
 export type DonationListResponse = Donation[];
