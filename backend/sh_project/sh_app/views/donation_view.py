@@ -476,6 +476,7 @@ def donation_verify_view(request, donation_id):
     
     if request.method == 'POST':
         donation_type = request.data.get('donation_type')
+        purpose = request.data.get('purpose')
         
         if donation_type not in [Donation.DonationType.FUND, Donation.DonationType.ITEM]:
             return Response({'error': 'Invalid donation type.'}, status=status.HTTP_400_BAD_REQUEST)
@@ -483,33 +484,75 @@ def donation_verify_view(request, donation_id):
         if request.user.is_authenticated and not donation.campaign.ngo.members.filter(user=request.user).exists():
             return Response({'error': 'You do not have permission to verify this donation.'}, status=status.HTTP_403_FORBIDDEN)
     
-        transaction_uuid = request.data.get('transaction_uuid')
         notes = request.data.get('notes')
         evidence_image = request.FILES.get('evidence_image')
-        
-        if not transaction_uuid:
-            return Response({'error': 'Transaction UUID is required for fund donations.'}, status=status.HTTP_400_BAD_REQUEST)
-        
+                
+        transaction_uuid = request.data.get('transaction_uuid')
         payment = Payment.objects.filter(donation=donation, transaction_uuid=transaction_uuid).first()
         
         if not payment:
             return Response({'error': 'Payment not found for the provided transaction UUID.'}, status=status.HTTP_404_NOT_FOUND)
         
-        verification = DonationVerification.objects.create(
-            donation=donation,
-            verified_by=request.user,
-            notes=notes,
-            result=DonationVerification.Result.VERIFIED,
-            evidence_image=evidence_image
-        )
-        verification.save()
-        
-        if donation_type == Donation.DonationType.FUND:
-            payment.status = Payment.Status.ACCEPTED
-            payment.save()
-        
-        donation.status = Donation.Status.APPROVED
-        donation.save()
+        if purpose == "ACCEPT":
+            if donation_type == Donation.DonationType.FUND:
+                transaction_id = request.data.get('transaction_id')
+                if not transaction_id:
+                    return Response({'error': 'Transaction ID is required for fund donations.'}, status=status.HTTP_400_BAD_REQUEST)
+                
+                if transaction_id != str(payment.transaction_id):
+                    return Response({'error': 'Transaction ID does not match the payment record.'}, status=status.HTTP_400_BAD_REQUEST)
+            
+            if not evidence_image:
+                return Response({'error': 'Evidence image is required for verification.'}, status=status.HTTP_400_BAD_REQUEST)
+            
+            verification = DonationVerification.objects.create(
+                donation=donation,
+                verified_by=request.user,
+                notes=notes,
+                result=DonationVerification.Result.VERIFIED,
+                evidence_image=evidence_image
+            )
+            verification.save()
+            
+            if donation_type == Donation.DonationType.FUND:
+                payment.status = Payment.Status.ACCEPTED
+                payment.save()
+            
+            donation.status = Donation.Status.APPROVED
+            donation.save()
+            
+        elif purpose == "REJECT":
+            verification = DonationVerification.objects.create(
+                donation=donation,
+                verified_by=request.user,
+                notes=notes,
+                result=DonationVerification.Result.REJECTED,
+                evidence_image=evidence_image if evidence_image else None
+            )
+            verification.save()
+            
+            if donation_type == Donation.DonationType.FUND:
+                payment.status = Payment.Status.REFUNDED
+                payment.save()
+            
+            donation.status = Donation.Status.REJECTED
+            donation.save()
+            
+        elif purpose == "DAMAGED":
+            if not evidence_image:
+                return Response({'error': 'Evidence image is required for marking as damaged.'}, status=status.HTTP_400_BAD_REQUEST)
+            
+            verification = DonationVerification.objects.create(
+                donation=donation,
+                verified_by=request.user,
+                notes=notes,
+                result=DonationVerification.Result.DAMAGED,
+                evidence_image=evidence_image
+            )
+            verification.save()
+            
+            donation.status = Donation.Status.REJECTED
+            donation.save()
         
         return Response({'message': 'Fund donation verified successfully.'}, status=status.HTTP_200_OK)
         
