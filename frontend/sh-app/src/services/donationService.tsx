@@ -11,6 +11,12 @@ import type {
     DonationPaymentRecordList,
     DonationItem,
     DonationItemList,
+    DonationVerificationResponse,
+    AcceptFundDonationPayload,
+    AcceptItemDonationPayload,
+    RejectFundDonationPayload,
+    RejectItemDonationPayload,
+    DamagedItemDonationPayload,
 } from "@/types/donation";
 
 export async function getDonations(): Promise<DonationListResponse> {
@@ -67,3 +73,26 @@ export async function donate(
         throw error as DonationCreateErrors;
     }
 }
+
+export async function acceptFundDonation(
+    donationId: number,
+    payload: AcceptFundDonationPayload
+): Promise<DonationVerificationResponse> {
+    const formData = new FormData();
+
+    formData.append("donation_type", "FUND");
+    formData.append("purpose", "ACCEPT");
+    formData.append("transaction_uuid", payload.transaction_uuid);
+    formData.append("transaction_id", payload.transaction_id);
+    formData.append("evidence_image", payload.evidence_image);
+
+    if (payload.notes) {
+        formData.append("notes", payload.notes);
+    }
+
+    return (await authFetch(`/donation/verify/${donationId}/`, {
+        method: "POST",
+        body: formData,
+    })) as DonationVerificationResponse;
+}
+
