@@ -574,12 +574,7 @@ def donation_verify_view(request, donation_id):
         
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
-def assign_staff_view(request, user_id, donation_id):
-    try:
-        user = User.objects.get(pk=user_id)
-    except User.DoesNotExist:
-        return Response({'error': 'User not found.'}, status=status.HTTP_404_NOT_FOUND)
-
+def assign_staff_view(request, donation_id):
     try:
         donation = Donation.objects.get(pk=donation_id)
     except Donation.DoesNotExist:
@@ -588,6 +583,12 @@ def assign_staff_view(request, user_id, donation_id):
     if not donation.campaign.ngo.members.filter(user=request.user, is_admin=True).exists():
         return Response({'error': 'You do not have permission to assign staff for this donation.'}, status=status.HTTP_403_FORBIDDEN)
 
+    user_id = request.data.get('user_id')
+    try:
+        user = User.objects.get(pk=user_id)
+    except User.DoesNotExist:
+        return Response({'error': 'User not found.'}, status=status.HTTP_404_NOT_FOUND)
+    
     if not donation.campaign.ngo.members.filter(user=user).exists():
         return Response({'error': 'The specified user is not a member of the NGO associated with this donation.'}, status=status.HTTP_400_BAD_REQUEST)
 
