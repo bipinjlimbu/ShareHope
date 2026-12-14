@@ -243,6 +243,8 @@ class Payment(models.Model):
 class DonationVerification(models.Model):
     class Result(models.TextChoices):
         RECEIVED = "RECEIVED", "Received"
+        VERIFIED = "VERIFIED", "Verified"
+        REJECTED = "REJECTED", "Rejected"
         DAMAGED = "DAMAGED", "Damaged"
 
     donation = models.ForeignKey(Donation, on_delete=models.PROTECT, related_name="verifications")
