@@ -2,7 +2,7 @@ from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
-from ..models import User, Donation, DonationItem, Campaign, Notification, Payment
+from ..models import User, Donation, DonationItem, Campaign, Notification, Payment, DonationVerification
 from ..serializers import DonationSerializer, DonationItemSerializer, PaymentSerializer
 from ..email_service import send_email
 from decimal import Decimal, InvalidOperation
@@ -465,3 +465,52 @@ def donation_item_detail_view(request, item_id):
     if request.method == "GET":
         serializer = DonationItemSerializer(item)
         return Response(serializer.data, status=status.HTTP_200_OK)
+    
+@api_view(['POST'])
+@permission_classes([AllowAny])
+def donation_verify_view(request, donation_id):
+    try:
+        donation = Donation.objects.get(pk=donation_id)
+    except Donation.DoesNotExist:
+        return Response({'error': 'Donation not found.'}, status=status.HTTP_404_NOT_FOUND)
+    
+    if request.method == 'POST':
+        donation_type = request.data.get('donation_type')
+        
+        if donation_type not in [Donation.DonationType.FUND, Donation.DonationType.ITEM]:
+            return Response({'error': 'Invalid donation type.'}, status=status.HTTP_400_BAD_REQUEST)
+        
+        if request.user.is_authenticated and not donation.campaign.ngo.members.filter(user=request.user).exists():
+            return Response({'error': 'You do not have permission to verify this donation.'}, status=status.HTTP_403_FORBIDDEN)
+    
+        transaction_uuid = request.data.get('transaction_uuid')
+        notes = request.data.get('notes')
+        evidence_image = request.FILES.get('evidence_image')
+        
+        if not transaction_uuid:
+            return Response({'error': 'Transaction UUID is required for fund donations.'}, status=status.HTTP_400_BAD_REQUEST)
+        
+        payment = Payment.objects.filter(donation=donation, transaction_uuid=transaction_uuid).first()
+        
+        if not payment:
+            return Response({'error': 'Payment not found for the provided transaction UUID.'}, status=status.HTTP_404_NOT_FOUND)
+        
+        verification = DonationVerification.objects.create(
+            donation=donation,
+            verified_by=request.user,
+            notes=notes,
+            result=DonationVerification.Result.VERIFIED,
+            evidence_image=evidence_image
+        )
+        verification.save()
+        
+        if donation_type == Donation.DonationType.FUND:
+            payment.status = Payment.Status.ACCEPTED
+            payment.save()
+        
+        donation.status = Donation.Status.APPROVED
+        donation.save()
+        
+        return Response({'message': 'Fund donation verified successfully.'}, status=status.HTTP_200_OK)
+        
+        
