@@ -257,6 +257,20 @@ class DonationVerification(models.Model):
     def __str__(self):
         return f"{self.donation.reference_number} - {self.result}"
     
+class NGOStaffAssignment(models.Model):
+    ngo_staff = models.ForeignKey(User, on_delete=models.CASCADE, related_name="ngo_staff_assignments")
+    donation = models.ForeignKey(Donation, on_delete=models.CASCADE, related_name="staff_assignments")
+    is_received = models.BooleanField(default=False)
+    assigned_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["donation"], name="unique_donation_staff_assignment")
+        ]
+
+    def __str__(self):
+        return f"{self.ngo_staff.username} - {self.donation.reference_number}"
+    
 class Testimonial(models.Model):
     user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name="testimonials")
     rating = models.PositiveIntegerField(validators=[MinValueValidator(1)], default=5)
