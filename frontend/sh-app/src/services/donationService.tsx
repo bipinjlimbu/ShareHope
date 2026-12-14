@@ -1,10 +1,12 @@
 import { authFetch } from "@/lib/api";
+
 import type {
     Donation,
     DonationListResponse,
     DonationCreatePayload,
     DonationCreateResponse,
     DonationCreateErrors,
+    DonationDeleteResponse,
     DonationPaymentRecord,
     DonationPaymentRecordList,
     DonationItem,
@@ -21,6 +23,12 @@ export async function getDonationById(id: number): Promise<Donation> {
     return (await authFetch(`/donation/${id}/`, {
         method: "GET",
     })) as Donation;
+}
+
+export async function deleteDonation(id: number): Promise<DonationDeleteResponse> {
+    return (await authFetch(`/donation/${id}/`, {
+        method: "DELETE",
+    })) as DonationDeleteResponse;
 }
 
 export async function getDonationPayments(donationId: number): Promise<DonationPaymentRecordList> {
