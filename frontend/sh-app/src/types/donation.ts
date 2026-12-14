@@ -99,6 +99,10 @@ export interface DonationCreateResponse {
     payment?: DonationPayment;
 }
 
+export interface DonationDeleteResponse {
+    message: string;
+}
+
 export interface DonationPaymentSuccessResponse {
     message: string;
     payment_status: DonationPaymentStatus;
