@@ -329,6 +329,15 @@ def donation_detail_view(request, pk):
         if request.user.is_authenticated and request.user != donation.campaign.ngo.members.filter(is_admin=True).first().user:
             return Response({'error': 'You do not have permission to delete this donation.'}, status=status.HTTP_403_FORBIDDEN)
         
+        if donation.donation_type == Donation.DonationType.FUND:
+            payments = Payment.objects.filter(donation=donation)
+            for payment in payments:
+                payment.delete()
+        elif donation.donation_type == Donation.DonationType.ITEM:
+            items = DonationItem.objects.filter(donation=donation)
+            for item in items:
+                item.delete()
+                
         donation.delete()
         return Response({'message': 'Donation deleted successfully.'}, status=status.HTTP_200_OK)
 
