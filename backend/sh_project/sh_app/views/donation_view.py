@@ -2,7 +2,7 @@ from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
-from ..models import User, Donation, DonationItem, Campaign, Notification, Payment, DonationVerification
+from ..models import User, Donation, DonationItem, Campaign, Notification, Payment, DonationVerification, NGOStaffAssignment
 from ..serializers import DonationSerializer, DonationItemSerializer, PaymentSerializer
 from ..email_service import send_email
 from decimal import Decimal, InvalidOperation
@@ -571,3 +571,32 @@ def donation_verify_view(request, donation_id):
             return Response({'message': 'Fund donation verified successfully.'}, status=status.HTTP_200_OK)
         else:
             return Response({'message': 'Item donation verified successfully.'}, status=status.HTTP_200_OK)
+        
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def assign_staff_view(request, user_id, donation_id):
+    try:
+        user = User.objects.get(pk=user_id)
+    except User.DoesNotExist:
+        return Response({'error': 'User not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+    try:
+        donation = Donation.objects.get(pk=donation_id)
+    except Donation.DoesNotExist:
+        return Response({'error': 'Donation not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+    if not donation.campaign.ngo.members.filter(user=request.user, is_admin=True).exists():
+        return Response({'error': 'You do not have permission to assign staff for this donation.'}, status=status.HTTP_403_FORBIDDEN)
+
+    if not donation.campaign.ngo.members.filter(user=user).exists():
+        return Response({'error': 'The specified user is not a member of the NGO associated with this donation.'}, status=status.HTTP_400_BAD_REQUEST)
+
+    if NGOStaffAssignment.objects.filter(donation=donation).exists():
+        return Response({'error': 'A staff member is already assigned to this donation.'}, status=status.HTTP_400_BAD_REQUEST)
+
+    NGOStaffAssignment.objects.create(
+        ngo_staff=user,
+        donation=donation,
+    )
+
+    return Response({'message': f'Staff {user.get_full_name()} assigned to donation {donation.reference_number} successfully.'}, status=status.HTTP_200_OK)
