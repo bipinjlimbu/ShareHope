@@ -116,3 +116,23 @@ export async function acceptItemDonation(
     })) as DonationVerificationResponse;
 }
 
+export async function rejectFundDonation(
+    donationId: number,
+    payload: RejectFundDonationPayload
+): Promise<DonationVerificationResponse> {
+    const formData = new FormData();
+
+    formData.append("donation_type", "FUND");
+    formData.append("purpose", "REJECT");
+    formData.append("transaction_uuid", payload.transaction_uuid);
+
+    if (payload.notes) {
+        formData.append("notes", payload.notes);
+    }
+
+    return (await authFetch(`/donation/verify/${donationId}/`, {
+        method: "POST",
+        body: formData,
+    })) as DonationVerificationResponse;
+}
+
