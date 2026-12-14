@@ -1,20 +1,25 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+
 import type {
     Donation,
     DonationItemList,
     DonationPaymentRecordList,
 } from "@/types/donation";
+
 import {
     getDonations,
     getDonationPayments,
     getDonationItems,
 } from "@/services/donationService";
+
 import { getNGOByUser } from "@/services/ngoService";
 import { getProfile } from "@/services/profileService";
+
 import ReceivedDonationsSkeleton from "@/components/skeleton/ngo-admin/ReceivedDonationsSkeleton";
 import DonationDetailsModal from "@/components/dashboard/DonationDetailsModal";
+
 import {
     CalendarDays,
     CheckCircle2,
@@ -24,6 +29,9 @@ import {
     Search,
     Wallet,
     Clock3,
+    Trash2,
+    ArrowUpDown,
+    Filter,
 } from "lucide-react";
 
 function StatusBadge({ status }: { status: string }) {
@@ -77,15 +85,24 @@ function getCampaignNGOId(donation: Donation): number | null {
 
 export default function ReceivedDonationsPage() {
     const [donations, setDonations] = useState<Donation[]>([]);
+
     const [donationPayments, setDonationPayments] = useState<
         Record<number, DonationPaymentRecordList>
     >({});
+
     const [donationItems, setDonationItems] = useState<
         Record<number, DonationItemList>
     >({});
+
     const [selectedDonation, setSelectedDonation] = useState<Donation | null>(null);
+
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+
+    const [searchTerm, setSearchTerm] = useState("");
+    const [statusFilter, setStatusFilter] = useState("ALL");
+    const [typeFilter, setTypeFilter] = useState("ALL");
+    const [sortOrder, setSortOrder] = useState("NEWEST");
 
     useEffect(() => {
         let isMounted = true;
@@ -133,6 +150,7 @@ export default function ReceivedDonationsPage() {
                             }
                         })
                     ),
+
                     Promise.all(
                         itemDonations.map(async (donation) => {
                             try {
@@ -179,6 +197,46 @@ export default function ReceivedDonationsPage() {
         (donation) => ["SUBMITTED", "RECEIVED"].includes(donation.status)
     );
 
+    const filteredDonations = useMemo(() => {
+        let result = [...donations];
+
+        if (statusFilter !== "ALL") {
+            result = result.filter(
+                (donation) => donation.status === statusFilter
+            );
+        }
+
+        if (typeFilter !== "ALL") {
+            result = result.filter(
+                (donation) => donation.donation_type === typeFilter
+            );
+        }
+
+        if (searchTerm.trim()) {
+            const search = searchTerm.toLowerCase().trim();
+
+            result = result.filter((donation) =>
+                [
+                    donation.reference_number,
+                    donation.campaign.title,
+                    donation.donor_name,
+                    donation.donor_email,
+                ].some((value) => value?.toLowerCase().includes(search))
+            );
+        }
+
+        result.sort((a, b) => {
+            const dateA = new Date(a.created_at).getTime();
+            const dateB = new Date(b.created_at).getTime();
+
+            return sortOrder === "NEWEST"
+                ? dateB - dateA
+                : dateA - dateB;
+        });
+
+        return result;
+    }, [donations, statusFilter, typeFilter, searchTerm, sortOrder]);
+
     if (loading) {
         return <ReceivedDonationsSkeleton />;
     }
@@ -207,6 +265,7 @@ export default function ReceivedDonationsPage() {
                                 <p className="text-xl font-bold leading-6 text-[#183B2A]">
                                     {donations.length.toLocaleString("en-NP")}
                                 </p>
+
                                 <p className="mt-0.5 whitespace-nowrap text-xs text-[#647568]">
                                     Total donations
                                 </p>
@@ -244,7 +303,7 @@ export default function ReceivedDonationsPage() {
                 </div>
 
                 <div className="rounded-2xl border border-[#E5EDE3] bg-white p-4 shadow-sm sm:p-5">
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex flex-col gap-3">
                         <div>
                             <h2 className="text-lg font-bold text-[#183B2A]">
                                 Donation Records
@@ -255,17 +314,73 @@ export default function ReceivedDonationsPage() {
                             </p>
                         </div>
 
-                        <div className="relative w-full sm:max-w-xs">
-                            <Search
-                                className="absolute left-3 top-1/2 -translate-y-1/2 text-[#829184]"
-                                size={18}
-                            />
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                            <div className="relative sm:col-span-2 lg:col-span-1">
+                                <Search
+                                    className="absolute left-3 top-1/2 -translate-y-1/2 text-[#829184]"
+                                    size={18}
+                                />
 
-                            <input
-                                type="text"
-                                placeholder="Search donations..."
-                                className="w-full rounded-xl border border-[#DDE7D9] bg-[#FFFCF6] py-2.5 pl-10 pr-4 text-sm text-[#183B2A] outline-none transition placeholder:text-[#829184] focus:border-[#29904C] focus:ring-2 focus:ring-[#29904C]/10"
-                            />
+                                <input
+                                    type="text"
+                                    value={searchTerm}
+                                    onChange={(e) => setSearchTerm(e.target.value)}
+                                    placeholder="Search donations..."
+                                    className="w-full rounded-xl border border-[#DDE7D9] bg-[#FFFCF6] py-2.5 pl-10 pr-4 text-sm text-[#183B2A] outline-none transition placeholder:text-[#829184] focus:border-[#29904C] focus:ring-2 focus:ring-[#29904C]/10"
+                                />
+                            </div>
+
+                            <div className="relative">
+                                <Filter
+                                    className="absolute left-3 top-1/2 -translate-y-1/2 text-[#829184]"
+                                    size={16}
+                                />
+
+                                <select
+                                    value={statusFilter}
+                                    onChange={(e) => setStatusFilter(e.target.value)}
+                                    className="w-full appearance-none rounded-xl border border-[#DDE7D9] bg-[#FFFCF6] py-2.5 pl-9 pr-4 text-sm text-[#183B2A] outline-none transition focus:border-[#29904C] focus:ring-2 focus:ring-[#29904C]/10"
+                                >
+                                    <option value="ALL">All Statuses</option>
+                                    <option value="SUBMITTED">Submitted</option>
+                                    <option value="RECEIVED">Received</option>
+                                    <option value="REJECTED">Rejected</option>
+                                    <option value="CANCELLED">Cancelled</option>
+                                </select>
+                            </div>
+
+                            <div className="relative">
+                                <Package
+                                    className="absolute left-3 top-1/2 -translate-y-1/2 text-[#829184]"
+                                    size={16}
+                                />
+
+                                <select
+                                    value={typeFilter}
+                                    onChange={(e) => setTypeFilter(e.target.value)}
+                                    className="w-full appearance-none rounded-xl border border-[#DDE7D9] bg-[#FFFCF6] py-2.5 pl-9 pr-4 text-sm text-[#183B2A] outline-none transition focus:border-[#29904C] focus:ring-2 focus:ring-[#29904C]/10"
+                                >
+                                    <option value="ALL">All Donation Types</option>
+                                    <option value="FUND">Fund Donations</option>
+                                    <option value="ITEM">Item Donations</option>
+                                </select>
+                            </div>
+
+                            <div className="relative">
+                                <ArrowUpDown
+                                    className="absolute left-3 top-1/2 -translate-y-1/2 text-[#829184]"
+                                    size={16}
+                                />
+
+                                <select
+                                    value={sortOrder}
+                                    onChange={(e) => setSortOrder(e.target.value)}
+                                    className="w-full appearance-none rounded-xl border border-[#DDE7D9] bg-[#FFFCF6] py-2.5 pl-9 pr-4 text-sm text-[#183B2A] outline-none transition focus:border-[#29904C] focus:ring-2 focus:ring-[#29904C]/10"
+                                >
+                                    <option value="NEWEST">Newest First</option>
+                                    <option value="OLDEST">Oldest First</option>
+                                </select>
+                            </div>
                         </div>
                     </div>
 
@@ -274,18 +389,20 @@ export default function ReceivedDonationsPage() {
                             <div className="rounded-xl border border-red-100 bg-red-50 p-5 text-center text-sm text-red-700">
                                 {error}
                             </div>
-                        ) : donations.length === 0 ? (
+                        ) : filteredDonations.length === 0 ? (
                             <div className="rounded-xl border border-dashed border-[#D5E3D0] bg-[#FAFCF8] p-10 text-center">
                                 <Package size={28} className="mx-auto text-[#29904C]" />
+
                                 <p className="mt-3 text-sm font-semibold text-[#183B2A]">
                                     No donations found
                                 </p>
+
                                 <p className="mt-1 text-xs text-[#829184]">
-                                    Donations submitted to your campaigns will appear here.
+                                    Try changing your search or filters.
                                 </p>
                             </div>
                         ) : (
-                            donations.map((donation) => (
+                            filteredDonations.map((donation) => (
                                 <div
                                     key={donation.id}
                                     className="group rounded-2xl border border-[#E5EDE3] bg-white p-4 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-[#C9DFC4] hover:shadow-md sm:p-5 lg:p-6"
@@ -302,6 +419,7 @@ export default function ReceivedDonationsPage() {
 
                                             <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#829184]">
                                                 <CalendarDays size={14} />
+
                                                 {new Date(donation.created_at).toLocaleDateString("en-NP", {
                                                     month: "short",
                                                     day: "2-digit",
@@ -323,6 +441,7 @@ export default function ReceivedDonationsPage() {
                                                 {!donation.is_anonymous && donation.donor_email && (
                                                     <>
                                                         <span className="hidden text-[#C1CBBE] sm:inline">•</span>
+
                                                         <span className="text-xs text-[#829184]">
                                                             {donation.donor_email}
                                                         </span>
@@ -506,6 +625,18 @@ export default function ReceivedDonationsPage() {
                                                     Verify Donation
                                                 </button>
                                             )}
+
+                                            {(donation.status === "CANCELLED" || donation.status === "REJECTED") && (
+                                                <button
+                                                    type="button"
+                                                    disabled
+                                                    title="Delete functionality is not available yet."
+                                                    className="inline-flex cursor-not-allowed items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-400 opacity-60"
+                                                >
+                                                    <Trash2 size={16} />
+                                                    Delete
+                                                </button>
+                                            )}
                                         </div>
                                     </div>
                                 </div>
@@ -514,7 +645,7 @@ export default function ReceivedDonationsPage() {
                     </div>
 
                     <p className="mt-5 text-center text-xs text-[#829184]">
-                        {`Showing ${donations.length} donation records.`}
+                        {`Showing ${filteredDonations.length} of ${donations.length} donation records.`}
                     </p>
                 </div>
             </div>
