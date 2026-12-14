@@ -310,7 +310,7 @@ def donation_view(request):
 
     return Response({'message': 'Donation submitted successfully.'}, status=status.HTTP_201_CREATED)
 
-@api_view(['GET'])
+@api_view(['GET', 'DELETE'])
 @permission_classes([AllowAny])
 def donation_detail_view(request, pk):
     try:
@@ -318,8 +318,19 @@ def donation_detail_view(request, pk):
     except Donation.DoesNotExist:
         return Response({'error': 'Donation not found.'}, status=status.HTTP_404_NOT_FOUND)
 
-    serializer = DonationSerializer(donation)
-    return Response(serializer.data, status=status.HTTP_200_OK)
+    if request.method == 'GET':
+        serializer = DonationSerializer(donation)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    if request.method == 'DELETE':
+        if donation.status != Donation.Status.CANCELLED and donation.status != Donation.Status.REJECTED:
+            return Response({'error': 'Only cancelled or rejected donations can be deleted.'}, status=status.HTTP_400_BAD_REQUEST)
+        
+        if request.user.is_authenticated and request.user != donation.campaign.ngo.members.filter(is_admin=True).first().user:
+            return Response({'error': 'You do not have permission to delete this donation.'}, status=status.HTTP_403_FORBIDDEN)
+        
+        donation.delete()
+        return Response({'message': 'Donation deleted successfully.'}, status=status.HTTP_200_OK)
 
 @api_view(['GET'])
 @permission_classes([AllowAny])
