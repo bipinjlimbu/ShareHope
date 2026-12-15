@@ -28,6 +28,7 @@ import { getNGOByUser } from "@/services/ngoService";
 import { getProfile } from "@/services/profileService";
 
 import DonationDetailsModal from "@/components/dashboard/DonationDetailsModal";
+import StaffAssignmentUsersListModal from "@/components/ngo-admin/StaffAssignmentUsersListModal";
 import ItemDeliveryTrackingPageSkeleton from "@/components/skeleton/ngo-admin/ItemDeliveryTrackingPageSkeleton";
 
 interface ItemDelivery {
@@ -127,6 +128,9 @@ export default function ItemDeliveriesPage() {
 
     const [selectedItems, setSelectedItems] =
         useState<DonationItemList>([]);
+
+    const [assignmentDonation, setAssignmentDonation] =
+        useState<Donation | null>(null);
 
     useEffect(() => {
         let isMounted = true;
@@ -474,14 +478,12 @@ export default function ItemDeliveriesPage() {
                                                 </p>
 
                                                 <span
-                                                    className={`mt-1 inline-flex rounded-md px-2.5 py-1 text-xs font-semibold ${delivery.condition ===
-                                                        "NEW"
+                                                    className={`mt-1 inline-flex rounded-md px-2.5 py-1 text-xs font-semibold ${delivery.condition === "NEW"
                                                         ? "bg-[#E5F2E1] text-[#166534]"
                                                         : "bg-[#F0F0E9] text-[#77734C]"
                                                         }`}
                                                 >
-                                                    {delivery.condition ===
-                                                        "NEW"
+                                                    {delivery.condition === "NEW"
                                                         ? "New"
                                                         : "Used"}
                                                 </span>
@@ -519,17 +521,19 @@ export default function ItemDeliveriesPage() {
 
                                             <div className="flex items-center gap-1.5 text-xs text-[#89978B]">
                                                 <CalendarDays size={14} />
-                                                {formatDate(
-                                                    delivery.created_at
-                                                )}
+                                                {formatDate(delivery.created_at)}
                                             </div>
                                         </div>
 
                                         <div className="mt-auto grid grid-cols-2 gap-3 border-t border-[#EEF2EA] pt-4">
                                             <button
                                                 type="button"
-                                                disabled
-                                                className="flex cursor-not-allowed items-center justify-center gap-2 rounded-xl bg-[#166534] px-3 py-3 text-sm font-semibold text-white opacity-60 transition"
+                                                onClick={() =>
+                                                    setAssignmentDonation(
+                                                        delivery.donation
+                                                    )
+                                                }
+                                                className="flex items-center justify-center gap-2 rounded-xl bg-[#166534] px-3 py-3 text-sm font-semibold text-white transition hover:bg-[#124D29]"
                                             >
                                                 Assign Staff
                                             </button>
@@ -571,6 +575,14 @@ export default function ItemDeliveriesPage() {
                         setSelectedDonation(null);
                         setSelectedItems([]);
                     }}
+                />
+            )}
+
+            {assignmentDonation && (
+                <StaffAssignmentUsersListModal
+                    donationId={assignmentDonation.id}
+                    referenceNumber={assignmentDonation.reference_number}
+                    onClose={() => setAssignmentDonation(null)}
                 />
             )}
         </>
