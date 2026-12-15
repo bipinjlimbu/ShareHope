@@ -216,6 +216,7 @@ class DonationItem(models.Model):
     unit = models.CharField(max_length=30, default="piece")
     condition = models.CharField(max_length=10, choices=ItemCondition.choices)
     description = models.TextField(blank=True)
+    is_assigned = models.BooleanField(default=False)
 
     def __str__(self):
         return f"{self.item_name} x {self.quantity}"
