@@ -154,4 +154,12 @@ export interface DamagedItemDonationPayload {
     evidence_image: File;
 }
 
+export interface AssignStaffPayload {
+    user_id: number;
+}
+
+export interface AssignStaffResponse {
+    message: string;
+}
+
 export type DonationListResponse = Donation[];
