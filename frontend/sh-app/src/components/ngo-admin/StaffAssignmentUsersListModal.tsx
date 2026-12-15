@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Search, UserRound, X } from "lucide-react";
+import { Search, UserRound, X, LoaderCircle, CheckCircle2 } from "lucide-react";
 
 import type { User } from "@/types/user";
 import { getUsers } from "@/services/userService";
+import { assignStaff } from "@/services/donationService";
 
 import StaffAssignmentUsersListModalSkeleton from "@/components/skeleton/ngo-admin/StaffAssignmentUsersListModalSkeleton";
 
@@ -23,6 +24,11 @@ export default function StaffAssignmentUsersListModal({
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [searchQuery, setSearchQuery] = useState("");
+
+    const [assigningUserId, setAssigningUserId] = useState<number | null>(null);
+    const [assignedUserId, setAssignedUserId] = useState<number | null>(null);
+    const [actionMessage, setActionMessage] = useState("");
+    const [actionError, setActionError] = useState("");
 
     useEffect(() => {
         let isMounted = true;
@@ -54,6 +60,30 @@ export default function StaffAssignmentUsersListModal({
             isMounted = false;
         };
     }, []);
+
+    const handleAssignStaff = async (user: User) => {
+        try {
+            setAssigningUserId(user.id);
+            setActionError("");
+            setActionMessage("");
+
+            const response = await assignStaff(donationId, {
+                user_id: user.id,
+            });
+
+            setAssignedUserId(user.id);
+            setActionMessage(response.message);
+        } catch (error: unknown) {
+            const message =
+                error instanceof Error
+                    ? error.message
+                    : "Failed to assign staff. Please try again.";
+
+            setActionError(message);
+        } finally {
+            setAssigningUserId(null);
+        }
+    };
 
     const filteredUsers = users.filter((user) => {
         const fullName = `${user.first_name} ${user.last_name}`.trim();
@@ -144,6 +174,9 @@ export default function StaffAssignmentUsersListModal({
                                     `${user.first_name} ${user.last_name}`.trim() ||
                                     user.username;
 
+                                const isAssigned = assignedUserId === user.id;
+                                const isAssigning = assigningUserId === user.id;
+
                                 return (
                                     <div
                                         key={user.id}
@@ -191,14 +224,50 @@ export default function StaffAssignmentUsersListModal({
 
                                             <button
                                                 type="button"
-                                                className="rounded-xl bg-[#166534] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#124D29]"
+                                                onClick={() => handleAssignStaff(user)}
+                                                disabled={
+                                                    assigningUserId !== null ||
+                                                    assignedUserId !== null ||
+                                                    !user.is_active
+                                                }
+                                                className={`inline-flex min-w-[100px] items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white transition ${isAssigned
+                                                    ? "cursor-not-allowed bg-[#29904C]"
+                                                    : "bg-[#166534] hover:bg-[#124D29] disabled:cursor-not-allowed disabled:opacity-50"
+                                                    }`}
                                             >
-                                                Assign
+                                                {isAssigning ? (
+                                                    <>
+                                                        <LoaderCircle
+                                                            size={15}
+                                                            className="animate-spin"
+                                                        />
+                                                        Assigning
+                                                    </>
+                                                ) : isAssigned ? (
+                                                    <>
+                                                        <CheckCircle2 size={15} />
+                                                        Assigned
+                                                    </>
+                                                ) : (
+                                                    "Assign"
+                                                )}
                                             </button>
                                         </div>
                                     </div>
                                 );
                             })}
+                        </div>
+                    )}
+
+                    {actionMessage && (
+                        <div className="mt-4 rounded-xl border border-[#C9DFC4] bg-[#F1F7ED] p-3 text-sm text-[#166534]">
+                            {actionMessage}
+                        </div>
+                    )}
+
+                    {actionError && (
+                        <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-600">
+                            {actionError}
                         </div>
                     )}
                 </div>
