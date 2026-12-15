@@ -602,5 +602,10 @@ def assign_staff_view(request, donation_id):
         ngo_staff=user,
         donation=donation,
     )
+    
+    donation_item = DonationItem.objects.filter(donation=donation).first()
+    if donation_item:
+        donation_item.is_assigned = True
+        donation_item.save()
 
     return Response({'message': f'Staff {user.get_full_name()} assigned to donation {donation.reference_number} successfully.'}, status=status.HTTP_200_OK)
