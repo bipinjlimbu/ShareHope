@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Search, UserRound, X, LoaderCircle } from "lucide-react";
+import { Search, UserRound, X } from "lucide-react";
 
 import type { User } from "@/types/user";
 import { getUsers } from "@/services/userService";
+
+import StaffAssignmentUsersListModalSkeleton from "@/components/skeleton/ngo-admin/StaffAssignmentUsersListModalSkeleton";
 
 interface StaffAssignmentUsersListModalProps {
     donationId: number;
@@ -55,7 +57,9 @@ export default function StaffAssignmentUsersListModal({
 
     const filteredUsers = users.filter((user) => {
         const fullName = `${user.first_name} ${user.last_name}`.trim();
-        const searchableText = `${fullName} ${user.username} ${user.email}`.toLowerCase();
+
+        const searchableText =
+            `${fullName} ${user.username} ${user.email}`.toLowerCase();
 
         return searchableText.includes(searchQuery.trim().toLowerCase());
     });
@@ -110,15 +114,7 @@ export default function StaffAssignmentUsersListModal({
 
                 <div className="min-h-0 flex-1 overflow-y-auto p-5 sm:p-6">
                     {loading ? (
-                        <div className="flex flex-col items-center justify-center py-14">
-                            <LoaderCircle
-                                size={30}
-                                className="animate-spin text-[#166534]"
-                            />
-                            <p className="mt-3 text-sm text-[#647568]">
-                                Loading staff members...
-                            </p>
-                        </div>
+                        <StaffAssignmentUsersListModalSkeleton />
                     ) : error ? (
                         <div className="py-12 text-center">
                             <p className="text-sm text-red-600">{error}</p>
@@ -188,7 +184,9 @@ export default function StaffAssignmentUsersListModal({
                                                     : "bg-[#FEECEC] text-[#B42318]"
                                                     }`}
                                             >
-                                                {user.is_active ? "Active" : "Inactive"}
+                                                {user.is_active
+                                                    ? "Active"
+                                                    : "Inactive"}
                                             </span>
 
                                             <button
