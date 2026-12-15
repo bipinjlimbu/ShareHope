@@ -17,6 +17,8 @@ import type {
     RejectFundDonationPayload,
     RejectItemDonationPayload,
     DamagedItemDonationPayload,
+    AssignStaffPayload,
+    AssignStaffResponse,
 } from "@/types/donation";
 
 export async function getDonations(): Promise<DonationListResponse> {
@@ -177,4 +179,14 @@ export async function markItemDonationDamaged(
         method: "POST",
         body: formData,
     })) as DonationVerificationResponse;
+}
+
+export async function assignStaff(
+    donationId: number,
+    payload: AssignStaffPayload
+): Promise<AssignStaffResponse> {
+    return (await authFetch(`/donation/assign-staff/${donationId}/`, {
+        method: "POST",
+        body: JSON.stringify(payload),
+    })) as AssignStaffResponse;
 }
