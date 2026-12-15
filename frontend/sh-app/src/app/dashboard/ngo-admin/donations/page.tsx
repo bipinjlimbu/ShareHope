@@ -1,7 +1,6 @@
-
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import type {
@@ -39,6 +38,7 @@ import {
     Filter,
     UserRoundPlus,
     X,
+    ImagePlus,
 } from "lucide-react";
 
 function StatusBadge({ status }: { status: string }) {
@@ -92,6 +92,7 @@ function getCampaignNGOId(donation: Donation): number | null {
 
 export default function ReceivedDonationsPage() {
     const router = useRouter();
+    const evidenceInputRef = useRef<HTMLInputElement>(null);
 
     const [donations, setDonations] = useState<Donation[]>([]);
 
@@ -115,6 +116,7 @@ export default function ReceivedDonationsPage() {
 
     const [verificationDonationId, setVerificationDonationId] = useState<number | null>(null);
     const [transactionIdInput, setTransactionIdInput] = useState("");
+    const [evidenceImage, setEvidenceImage] = useState<File | null>(null);
     const [isVerifying, setIsVerifying] = useState(false);
 
     const [searchTerm, setSearchTerm] = useState("");
@@ -255,19 +257,58 @@ export default function ReceivedDonationsPage() {
         return result;
     }, [donations, statusFilter, typeFilter, searchTerm, sortOrder]);
 
+    function resetVerification() {
+        setVerificationDonationId(null);
+        setTransactionIdInput("");
+        setEvidenceImage(null);
+
+        if (evidenceInputRef.current) {
+            evidenceInputRef.current.value = "";
+        }
+    }
+
     function handleOpenVerification(donationId: number) {
         setActionError("");
         setSuccessMessage("");
         setTransactionIdInput("");
+        setEvidenceImage(null);
         setVerificationDonationId(donationId);
+
+        if (evidenceInputRef.current) {
+            evidenceInputRef.current.value = "";
+        }
     }
 
     function handleCancelVerification() {
         if (isVerifying) return;
 
-        setVerificationDonationId(null);
-        setTransactionIdInput("");
+        resetVerification();
         setActionError("");
+    }
+
+    function handleEvidenceImageChange(
+        event: React.ChangeEvent<HTMLInputElement>
+    ) {
+        const file = event.target.files?.[0];
+
+        if (!file) return;
+
+        if (!file.type.startsWith("image/")) {
+            setActionError("Please select a valid image file.");
+            event.target.value = "";
+            setEvidenceImage(null);
+            return;
+        }
+
+        if (file.size > 5 * 1024 * 1024) {
+            setActionError("Image size must not exceed 5 MB.");
+            event.target.value = "";
+            setEvidenceImage(null);
+            return;
+        }
+
+        setActionError("");
+        setEvidenceImage(file);
     }
 
     async function handleVerifyFundDonation(donation: Donation) {
@@ -277,6 +318,11 @@ export default function ReceivedDonationsPage() {
 
         if (!transactionId) {
             setActionError("Please enter the transaction ID.");
+            return;
+        }
+
+        if (!evidenceImage) {
+            setActionError("Please upload the payment screenshot.");
             return;
         }
 
@@ -299,6 +345,7 @@ export default function ReceivedDonationsPage() {
             await acceptFundDonation(donation.id, {
                 transaction_uuid: payment.transaction_uuid,
                 transaction_id: transactionId,
+                evidence_image: evidenceImage,
             });
 
             setDonations((previous) =>
@@ -309,8 +356,7 @@ export default function ReceivedDonationsPage() {
                 )
             );
 
-            setVerificationDonationId(null);
-            setTransactionIdInput("");
+            resetVerification();
 
             setSuccessMessage(
                 "Fund donation verified and accepted successfully."
@@ -798,33 +844,64 @@ export default function ReceivedDonationsPage() {
                                                             ["SUBMITTED", "RECEIVED"].includes(donation.status) && (
                                                                 <>
                                                                     {verificationDonationId === donation.id && (
-                                                                        <div className="flex min-w-0 flex-1 items-center gap-2 sm:max-w-[280px]">
+                                                                        <div className="flex min-w-0 items-center gap-2">
                                                                             <input
                                                                                 type="text"
                                                                                 value={transactionIdInput}
                                                                                 onChange={(e) => setTransactionIdInput(e.target.value)}
                                                                                 placeholder="Enter transaction ID"
                                                                                 disabled={isVerifying}
-                                                                                className="min-w-0 flex-1 rounded-xl border border-[#DDE7D9] bg-[#FFFCF6] px-3 py-2.5 text-sm text-[#183B2A] outline-none transition placeholder:text-[#829184] focus:border-[#29904C] focus:ring-2 focus:ring-[#29904C]/10"
+                                                                                className="min-w-0 w-full rounded-xl border border-[#DDE7D9] bg-[#FFFCF6] px-3 py-2.5 text-sm text-[#183B2A] outline-none transition placeholder:text-[#829184] focus:border-[#29904C] focus:ring-2 focus:ring-[#29904C]/10 sm:w-48"
                                                                             />
+
+                                                                            <input
+                                                                                ref={evidenceInputRef}
+                                                                                type="file"
+                                                                                accept="image/*"
+                                                                                onChange={handleEvidenceImageChange}
+                                                                                className="hidden"
+                                                                            />
+
+                                                                            <button
+                                                                                type="button"
+                                                                                onClick={() => evidenceInputRef.current?.click()}
+                                                                                disabled={isVerifying}
+                                                                                title="Upload payment screenshot"
+                                                                                className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition disabled:cursor-not-allowed disabled:opacity-50 ${evidenceImage
+                                                                                    ? "border-green-300 bg-green-50 text-green-700"
+                                                                                    : "border-[#DDE7D9] bg-white text-[#166534] hover:border-[#29904C] hover:bg-[#F1F7ED]"
+                                                                                    }`}
+                                                                            >
+                                                                                <ImagePlus size={19} />
+                                                                            </button>
 
                                                                             <button
                                                                                 type="button"
                                                                                 onClick={handleCancelVerification}
                                                                                 disabled={isVerifying}
-                                                                                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#DDE7D9] bg-white text-[#647568] transition hover:bg-[#F1F7ED] disabled:cursor-not-allowed disabled:opacity-50"
                                                                                 title="Cancel verification"
+                                                                                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#DDE7D9] bg-white text-[#647568] transition hover:bg-[#F1F7ED] disabled:cursor-not-allowed disabled:opacity-50"
                                                                             >
                                                                                 <X size={16} />
                                                                             </button>
                                                                         </div>
                                                                     )}
 
+                                                                    {verificationDonationId === donation.id && evidenceImage && (
+                                                                        <p className="max-w-[220px] truncate text-xs text-green-700" title={evidenceImage.name}>
+                                                                            {evidenceImage.name}
+                                                                        </p>
+                                                                    )}
+
                                                                     {verificationDonationId === donation.id ? (
                                                                         <button
                                                                             type="button"
                                                                             onClick={() => handleVerifyFundDonation(donation)}
-                                                                            disabled={isVerifying || !transactionIdInput.trim()}
+                                                                            disabled={
+                                                                                isVerifying ||
+                                                                                !transactionIdInput.trim() ||
+                                                                                !evidenceImage
+                                                                            }
                                                                             className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#166534] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#14532D] disabled:cursor-not-allowed disabled:opacity-50"
                                                                         >
                                                                             <CheckCircle2 size={16} />
