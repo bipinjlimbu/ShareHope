@@ -1,21 +1,33 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+
 import {
     CalendarDays,
     CheckCircle2,
     Clock3,
-    Filter,
     Package,
-    PackageCheck,
     Search,
     UserRound,
     ClipboardList,
     X,
 } from "lucide-react";
 
+import type { Donation, DonationItem } from "@/types/donation";
+
+import {
+    getDonations,
+    getDonationItems,
+} from "@/services/donationService";
+
+import { getNGOByUser } from "@/services/ngoService";
+import { getProfile } from "@/services/profileService";
+
+import ItemDeliveryTrackingPageSkeleton from "@/components/skeleton/ngo-admin/ItemDeliveryTrackingPageSkeleton";
+
 interface ItemDelivery {
     id: number;
+    donation_id: number;
     reference_number: string;
     campaign: string;
     donor_name: string;
@@ -29,80 +41,18 @@ interface ItemDelivery {
     status: "SUBMITTED";
 }
 
-const dummyDeliveries: ItemDelivery[] = [
-    {
-        id: 1,
-        reference_number: "SH-2026-00124",
-        campaign: "Winter Clothes Distribution",
-        donor_name: "Rahul Sharma",
-        is_anonymous: false,
-        item_name: "Winter Jackets",
-        quantity: 25,
-        unit: "pieces",
-        condition: "NEW",
-        description: "Warm winter jackets for children and adults.",
-        created_at: "2026-12-14T10:30:00",
-        status: "SUBMITTED",
-    },
-    {
-        id: 2,
-        reference_number: "SH-2026-00125",
-        campaign: "Education for Every Child",
-        donor_name: "Anonymous Donor",
-        is_anonymous: true,
-        item_name: "School Bags",
-        quantity: 15,
-        unit: "pieces",
-        condition: "NEW",
-        description: "School bags for students from disadvantaged families.",
-        created_at: "2026-12-13T14:15:00",
-        status: "SUBMITTED",
-    },
-    {
-        id: 3,
-        reference_number: "SH-2026-00126",
-        campaign: "Community Food Support",
-        donor_name: "Anisha Thapa",
-        is_anonymous: false,
-        item_name: "Rice",
-        quantity: 50,
-        unit: "kg",
-        condition: "NEW",
-        description: "Rice packets for families in need.",
-        created_at: "2026-12-12T09:45:00",
-        status: "SUBMITTED",
-    },
-    {
-        id: 4,
-        reference_number: "SH-2026-00127",
-        campaign: "Digital Learning Initiative",
-        donor_name: "Suman Karki",
-        is_anonymous: false,
-        item_name: "Desktop Computers",
-        quantity: 5,
-        unit: "units",
-        condition: "USED",
-        description: "Working desktop computers for the community learning center.",
-        created_at: "2026-12-11T16:20:00",
-        status: "SUBMITTED",
-    },
-    {
-        id: 5,
-        reference_number: "SH-2026-00128",
-        campaign: "Healthcare for All",
-        donor_name: "Anonymous Donor",
-        is_anonymous: true,
-        item_name: "First Aid Kits",
-        quantity: 20,
-        unit: "kits",
-        condition: "NEW",
-        description: "First aid kits for community health programs.",
-        created_at: "2026-12-10T11:00:00",
-        status: "SUBMITTED",
-    },
-];
-
 type ConditionFilter = "ALL" | "NEW" | "USED";
+
+function getCampaignNGOId(donation: Donation): number | undefined {
+    const campaignNGO = donation.campaign?.ngo as
+        | number
+        | { id?: number }
+        | undefined;
+
+    return typeof campaignNGO === "number"
+        ? campaignNGO
+        : campaignNGO?.id;
+}
 
 function formatDate(value: string): string {
     const date = new Date(value);
@@ -156,23 +106,105 @@ function SummaryCard({
 }
 
 export default function ItemDeliveriesPage() {
+    const [deliveries, setDeliveries] = useState<ItemDelivery[]>([]);
+    const [totalDonations, setTotalDonations] = useState(0);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
+
     const [searchQuery, setSearchQuery] = useState("");
     const [conditionFilter, setConditionFilter] =
         useState<ConditionFilter>("ALL");
 
-    const totalItems = dummyDeliveries.reduce(
+    useEffect(() => {
+        let isMounted = true;
+
+        async function fetchItemDeliveries() {
+            try {
+                setLoading(true);
+                setError("");
+
+                const profile = await getProfile();
+
+                if (!profile.user) {
+                    throw new Error("User profile not found.");
+                }
+
+                const ngo = await getNGOByUser();
+
+                if (typeof ngo.id !== "number") {
+                    throw new Error("NGO information not found.");
+                }
+
+                const data = await getDonations();
+
+                const submittedItemDonations = data.filter(
+                    (donation) =>
+                        donation.donation_type === "ITEM" &&
+                        donation.status === "SUBMITTED" &&
+                        getCampaignNGOId(donation) === ngo.id
+                );
+
+                const itemResults = await Promise.all(
+                    submittedItemDonations.map(async (donation) => {
+                        const items = await getDonationItems(donation.id);
+
+                        return items.map((item: DonationItem) => ({
+                            id: item.id,
+                            donation_id: donation.id,
+                            reference_number: donation.reference_number,
+                            campaign: donation.campaign.title,
+                            donor_name: donation.is_anonymous
+                                ? "Anonymous Donor"
+                                : donation.donor_name || "Unknown Donor",
+                            is_anonymous: donation.is_anonymous,
+                            item_name: item.item_name,
+                            quantity: item.quantity,
+                            unit: item.unit,
+                            condition: item.condition,
+                            description: item.description,
+                            created_at: donation.created_at,
+                            status: "SUBMITTED" as const,
+                        }));
+                    })
+                );
+
+                if (isMounted) {
+                    setDeliveries(itemResults.flat());
+                    setTotalDonations(submittedItemDonations.length);
+                }
+            } catch {
+                if (isMounted) {
+                    setError(
+                        "Failed to load item deliveries. Please try again."
+                    );
+                }
+            } finally {
+                if (isMounted) {
+                    setLoading(false);
+                }
+            }
+        }
+
+        fetchItemDeliveries();
+
+        return () => {
+            isMounted = false;
+        };
+    }, []);
+
+    const totalItems = deliveries.reduce(
         (total, delivery) => total + delivery.quantity,
         0
     );
 
-    const newConditionCount = dummyDeliveries.filter(
+    const newConditionCount = deliveries.filter(
         (delivery) => delivery.condition === "NEW"
     ).length;
 
     const filteredDeliveries = useMemo(() => {
         const query = searchQuery.trim().toLowerCase();
 
-        return dummyDeliveries.filter((delivery) => {
+        return deliveries.filter((delivery) => {
             const matchesCondition =
                 conditionFilter === "ALL" ||
                 delivery.condition === conditionFilter;
@@ -189,7 +221,11 @@ export default function ItemDeliveriesPage() {
 
             return matchesCondition && searchableText.includes(query);
         });
-    }, [searchQuery, conditionFilter]);
+    }, [deliveries, searchQuery, conditionFilter]);
+
+    if (loading) {
+        return <ItemDeliveryTrackingPageSkeleton />;
+    }
 
     return (
         <main className="min-h-screen w-full bg-[#FFFCF6] px-1.5 py-3 sm:px-2.5 sm:py-4 lg:px-3 xl:px-4 2xl:px-5">
@@ -214,7 +250,7 @@ export default function ItemDeliveriesPage() {
 
                         <div>
                             <p className="text-xl font-bold leading-6 text-[#183B2A]">
-                                {dummyDeliveries.length.toLocaleString("en-NP")}
+                                {totalDonations.toLocaleString("en-NP")}
                             </p>
                             <p className="mt-0.5 whitespace-nowrap text-xs text-[#647568]">
                                 Total deliveries
@@ -229,7 +265,7 @@ export default function ItemDeliveriesPage() {
                 >
                     <SummaryCard
                         title="Submitted Donations"
-                        value={dummyDeliveries.length}
+                        value={totalDonations}
                         description="Physical donations awaiting staff assignment"
                         icon={ClipboardList}
                     />
@@ -309,8 +345,8 @@ export default function ItemDeliveriesPage() {
                             Showing{" "}
                             {filteredDeliveries.length.toLocaleString("en-NP")}{" "}
                             of{" "}
-                            {dummyDeliveries.length.toLocaleString("en-NP")}{" "}
-                            donations
+                            {deliveries.length.toLocaleString("en-NP")}{" "}
+                            items
                         </p>
                     </div>
 
@@ -329,20 +365,30 @@ export default function ItemDeliveriesPage() {
                     )}
                 </div>
 
-                {filteredDeliveries.length === 0 ? (
+                {error ? (
+                    <section className="rounded-2xl border border-dashed border-[#D5E3D0] bg-white px-6 py-16 text-center">
+                        <h3 className="text-lg font-bold text-[#183B2A]">
+                            Unable to load item donations
+                        </h3>
+
+                        <p className="mt-2 text-sm text-red-600">
+                            {error}
+                        </p>
+                    </section>
+                ) : filteredDeliveries.length === 0 ? (
                     <section className="rounded-2xl border border-dashed border-[#D5E3D0] bg-white px-6 py-16 text-center">
                         <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#E5F2E1] text-[#166534]">
                             <Search size={25} />
                         </div>
 
                         <h3 className="mt-4 text-lg font-bold text-[#183B2A]">
-                            {dummyDeliveries.length === 0
+                            {deliveries.length === 0
                                 ? "No item donations available"
                                 : "No matching item donations"}
                         </h3>
 
                         <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-[#647568]">
-                            {dummyDeliveries.length === 0
+                            {deliveries.length === 0
                                 ? "Submitted physical donations will appear here when records are available."
                                 : "Try a different search term or change your condition filter."}
                         </p>
@@ -367,7 +413,7 @@ export default function ItemDeliveriesPage() {
                     >
                         {filteredDeliveries.map((delivery) => (
                             <article
-                                key={delivery.id}
+                                key={`${delivery.donation_id}-${delivery.id}`}
                                 className="group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[#E5EDE3] bg-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[#C9DFC4] hover:shadow-md"
                             >
                                 <div className="flex items-start justify-between gap-3 border-b border-[#EEF2EA] px-5 py-4 sm:px-6">
@@ -401,7 +447,8 @@ export default function ItemDeliveriesPage() {
                                             </p>
 
                                             <p className="mt-1 text-sm font-semibold text-[#183B2A]">
-                                                {delivery.quantity} {delivery.unit}
+                                                {delivery.quantity}{" "}
+                                                {delivery.unit}
                                             </p>
                                         </div>
 
