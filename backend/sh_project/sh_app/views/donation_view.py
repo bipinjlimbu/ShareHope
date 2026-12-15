@@ -594,6 +594,9 @@ def assign_staff_view(request, donation_id):
 
     if NGOStaffAssignment.objects.filter(donation=donation).exists():
         return Response({'error': 'A staff member is already assigned to this donation.'}, status=status.HTTP_400_BAD_REQUEST)
+    
+    if NGOStaffAssignment.objects.filter(ngo_staff=user).exists():
+        return Response({'error': 'This staff member is already assigned to another donation.'}, status=status.HTTP_400_BAD_REQUEST)
 
     NGOStaffAssignment.objects.create(
         ngo_staff=user,
