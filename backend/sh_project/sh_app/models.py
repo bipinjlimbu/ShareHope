@@ -251,7 +251,7 @@ class DonationVerification(models.Model):
     donation = models.ForeignKey(Donation, on_delete=models.PROTECT, related_name="verifications")
     verified_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name="donation_verifications")
     result = models.CharField(max_length=20, choices=Result.choices)
-    notes = models.TextField(blank=True)
+    notes = models.TextField(blank=True, null=True)
     evidence_image = models.ImageField(upload_to='evidence/', max_length=1000, blank=True)
     verified_at = models.DateTimeField(default=timezone.now)
 
