@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
@@ -14,6 +15,7 @@ import {
     getDonationPayments,
     getDonationItems,
     deleteDonation,
+    acceptFundDonation,
 } from "@/services/donationService";
 
 import { getNGOByUser } from "@/services/ngoService";
@@ -36,6 +38,7 @@ import {
     ArrowUpDown,
     Filter,
     UserRoundPlus,
+    X,
 } from "lucide-react";
 
 function StatusBadge({ status }: { status: string }) {
@@ -109,6 +112,10 @@ export default function ReceivedDonationsPage() {
     const [successMessage, setSuccessMessage] = useState("");
 
     const [isDeleting, setIsDeleting] = useState(false);
+
+    const [verificationDonationId, setVerificationDonationId] = useState<number | null>(null);
+    const [transactionIdInput, setTransactionIdInput] = useState("");
+    const [isVerifying, setIsVerifying] = useState(false);
 
     const [searchTerm, setSearchTerm] = useState("");
     const [statusFilter, setStatusFilter] = useState("ALL");
@@ -247,6 +254,77 @@ export default function ReceivedDonationsPage() {
 
         return result;
     }, [donations, statusFilter, typeFilter, searchTerm, sortOrder]);
+
+    function handleOpenVerification(donationId: number) {
+        setActionError("");
+        setSuccessMessage("");
+        setTransactionIdInput("");
+        setVerificationDonationId(donationId);
+    }
+
+    function handleCancelVerification() {
+        if (isVerifying) return;
+
+        setVerificationDonationId(null);
+        setTransactionIdInput("");
+        setActionError("");
+    }
+
+    async function handleVerifyFundDonation(donation: Donation) {
+        if (isVerifying) return;
+
+        const transactionId = transactionIdInput.trim();
+
+        if (!transactionId) {
+            setActionError("Please enter the transaction ID.");
+            return;
+        }
+
+        const payments = donationPayments[donation.id] || [];
+
+        const payment =
+            payments.find((record) => record.status === "SUCCESS") ||
+            payments[0];
+
+        if (!payment?.transaction_uuid) {
+            setActionError("Payment transaction UUID could not be found.");
+            return;
+        }
+
+        try {
+            setIsVerifying(true);
+            setActionError("");
+            setSuccessMessage("");
+
+            await acceptFundDonation(donation.id, {
+                transaction_uuid: payment.transaction_uuid,
+                transaction_id: transactionId,
+            });
+
+            setDonations((previous) =>
+                previous.map((record) =>
+                    record.id === donation.id
+                        ? { ...record, status: "APPROVED" }
+                        : record
+                )
+            );
+
+            setVerificationDonationId(null);
+            setTransactionIdInput("");
+
+            setSuccessMessage(
+                "Fund donation verified and accepted successfully."
+            );
+        } catch (error: unknown) {
+            setActionError(
+                error instanceof Error
+                    ? error.message
+                    : "Failed to verify donation. Please check the transaction ID and try again."
+            );
+        } finally {
+            setIsVerifying(false);
+        }
+    }
 
     async function handleDeleteDonation() {
         if (!donationToDelete || isDeleting) return;
@@ -686,7 +764,7 @@ export default function ReceivedDonationsPage() {
                                                         Donation reference: {donation.reference_number}
                                                     </p>
 
-                                                    <div className="flex flex-col gap-2 sm:flex-row">
+                                                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                                                         <button
                                                             type="button"
                                                             onClick={() => setSelectedDonation(donation)}
@@ -718,14 +796,51 @@ export default function ReceivedDonationsPage() {
                                                             )
                                                         ) : (
                                                             ["SUBMITTED", "RECEIVED"].includes(donation.status) && (
-                                                                <button
-                                                                    type="button"
-                                                                    disabled
-                                                                    className="inline-flex cursor-not-allowed items-center justify-center gap-2 rounded-xl bg-[#166534] px-4 py-2.5 text-sm font-semibold text-white opacity-50"
-                                                                >
-                                                                    <CheckCircle2 size={16} />
-                                                                    Verify Donation
-                                                                </button>
+                                                                <>
+                                                                    {verificationDonationId === donation.id && (
+                                                                        <div className="flex min-w-0 flex-1 items-center gap-2 sm:max-w-[280px]">
+                                                                            <input
+                                                                                type="text"
+                                                                                value={transactionIdInput}
+                                                                                onChange={(e) => setTransactionIdInput(e.target.value)}
+                                                                                placeholder="Enter transaction ID"
+                                                                                disabled={isVerifying}
+                                                                                className="min-w-0 flex-1 rounded-xl border border-[#DDE7D9] bg-[#FFFCF6] px-3 py-2.5 text-sm text-[#183B2A] outline-none transition placeholder:text-[#829184] focus:border-[#29904C] focus:ring-2 focus:ring-[#29904C]/10"
+                                                                            />
+
+                                                                            <button
+                                                                                type="button"
+                                                                                onClick={handleCancelVerification}
+                                                                                disabled={isVerifying}
+                                                                                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#DDE7D9] bg-white text-[#647568] transition hover:bg-[#F1F7ED] disabled:cursor-not-allowed disabled:opacity-50"
+                                                                                title="Cancel verification"
+                                                                            >
+                                                                                <X size={16} />
+                                                                            </button>
+                                                                        </div>
+                                                                    )}
+
+                                                                    {verificationDonationId === donation.id ? (
+                                                                        <button
+                                                                            type="button"
+                                                                            onClick={() => handleVerifyFundDonation(donation)}
+                                                                            disabled={isVerifying || !transactionIdInput.trim()}
+                                                                            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#166534] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#14532D] disabled:cursor-not-allowed disabled:opacity-50"
+                                                                        >
+                                                                            <CheckCircle2 size={16} />
+                                                                            {isVerifying ? "Submitting..." : "Submit"}
+                                                                        </button>
+                                                                    ) : (
+                                                                        <button
+                                                                            type="button"
+                                                                            onClick={() => handleOpenVerification(donation.id)}
+                                                                            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#166534] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#14532D]"
+                                                                        >
+                                                                            <CheckCircle2 size={16} />
+                                                                            Verify Donation
+                                                                        </button>
+                                                                    )}
+                                                                </>
                                                             )
                                                         )}
 
