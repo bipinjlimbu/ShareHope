@@ -12,12 +12,14 @@ import StaffAssignmentUsersListModalSkeleton from "@/components/skeleton/ngo-adm
 interface StaffAssignmentUsersListModalProps {
     donationId: number;
     referenceNumber: string;
+    onAssigned: () => void;
     onClose: () => void;
 }
 
 export default function StaffAssignmentUsersListModal({
     donationId,
     referenceNumber,
+    onAssigned,
     onClose,
 }: StaffAssignmentUsersListModalProps) {
     const [users, setUsers] = useState<User[]>([]);
@@ -73,6 +75,8 @@ export default function StaffAssignmentUsersListModal({
 
             setAssignedUserId(user.id);
             setActionMessage(response.message);
+
+            onAssigned();
         } catch (error: unknown) {
             const message =
                 error instanceof Error
