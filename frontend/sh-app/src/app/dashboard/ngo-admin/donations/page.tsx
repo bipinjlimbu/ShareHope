@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 
 import type {
     Donation,
@@ -34,6 +35,7 @@ import {
     Trash2,
     ArrowUpDown,
     Filter,
+    UserRoundPlus,
 } from "lucide-react";
 
 function StatusBadge({ status }: { status: string }) {
@@ -86,6 +88,8 @@ function getCampaignNGOId(donation: Donation): number | null {
 }
 
 export default function ReceivedDonationsPage() {
+    const router = useRouter();
+
     const [donations, setDonations] = useState<Donation[]>([]);
 
     const [donationPayments, setDonationPayments] = useState<
@@ -277,6 +281,7 @@ export default function ReceivedDonationsPage() {
             }
 
             setDonationToDelete(null);
+
             setSuccessMessage("Donation deleted successfully.");
         } catch (error: unknown) {
             setActionError(
@@ -468,248 +473,281 @@ export default function ReceivedDonationsPage() {
                                         </p>
                                     </div>
                                 ) : (
-                                    filteredDonations.map((donation) => (
-                                        <div
-                                            key={donation.id}
-                                            className="group rounded-2xl border border-[#E5EDE3] bg-white p-4 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-[#C9DFC4] hover:shadow-md sm:p-5 lg:p-6"
-                                        >
-                                            <div>
-                                                <div className="flex flex-wrap items-center justify-between gap-3">
-                                                    <div className="flex flex-wrap items-center gap-2">
-                                                        <span className="text-sm font-bold text-[#183B2A]">
-                                                            {donation.reference_number}
-                                                        </span>
+                                    filteredDonations.map((donation) => {
+                                        const isAssigned =
+                                            donation.donation_type === "ITEM" &&
+                                            (
+                                                donationItems[donation.id] ||
+                                                donation.items ||
+                                                []
+                                            ).some((item) => item.is_assigned);
 
-                                                        <StatusBadge status={donation.status} />
+                                        return (
+                                            <div
+                                                key={donation.id}
+                                                className="group rounded-2xl border border-[#E5EDE3] bg-white p-4 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-[#C9DFC4] hover:shadow-md sm:p-5 lg:p-6"
+                                            >
+                                                <div>
+                                                    <div className="flex flex-wrap items-center justify-between gap-3">
+                                                        <div className="flex flex-wrap items-center gap-2">
+                                                            <span className="text-sm font-bold text-[#183B2A]">
+                                                                {donation.reference_number}
+                                                            </span>
+
+                                                            <StatusBadge status={donation.status} />
+                                                        </div>
+
+                                                        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#829184]">
+                                                            <CalendarDays size={14} />
+
+                                                            {new Date(donation.created_at).toLocaleDateString("en-NP", {
+                                                                month: "short",
+                                                                day: "2-digit",
+                                                                year: "numeric",
+                                                            })}
+                                                        </span>
                                                     </div>
 
-                                                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#829184]">
-                                                        <CalendarDays size={14} />
+                                                    <div className="mt-4">
+                                                        <h3 className="text-lg font-bold text-[#183B2A]">
+                                                            {donation.campaign.title}
+                                                        </h3>
 
-                                                        {new Date(donation.created_at).toLocaleDateString("en-NP", {
-                                                            month: "short",
-                                                            day: "2-digit",
-                                                            year: "numeric",
-                                                        })}
-                                                    </span>
-                                                </div>
+                                                        <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-[#647568]">
+                                                            <span>
+                                                                Donor: {donation.is_anonymous ? "Anonymous Donor" : donation.donor_name || "Unknown Donor"}
+                                                            </span>
 
-                                                <div className="mt-4">
-                                                    <h3 className="text-lg font-bold text-[#183B2A]">
-                                                        {donation.campaign.title}
-                                                    </h3>
+                                                            {!donation.is_anonymous && donation.donor_email && (
+                                                                <>
+                                                                    <span className="hidden text-[#C1CBBE] sm:inline">•</span>
 
-                                                    <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-[#647568]">
-                                                        <span>
-                                                            Donor: {donation.is_anonymous ? "Anonymous Donor" : donation.donor_name || "Unknown Donor"}
-                                                        </span>
-
-                                                        {!donation.is_anonymous && donation.donor_email && (
-                                                            <>
-                                                                <span className="hidden text-[#C1CBBE] sm:inline">•</span>
-
-                                                                <span className="text-xs text-[#829184]">
-                                                                    {donation.donor_email}
-                                                                </span>
-                                                            </>
-                                                        )}
+                                                                    <span className="text-xs text-[#829184]">
+                                                                        {donation.donor_email}
+                                                                    </span>
+                                                                </>
+                                                            )}
+                                                        </div>
                                                     </div>
-                                                </div>
 
-                                                <div className="mt-4 flex flex-wrap gap-2">
-                                                    <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#F1F7ED] px-3 py-1.5 text-xs font-semibold text-[#166534]">
-                                                        {donation.donation_type === "FUND" ? (
-                                                            <Wallet size={14} />
-                                                        ) : (
-                                                            <Package size={14} />
-                                                        )}
+                                                    <div className="mt-4 flex flex-wrap gap-2">
+                                                        <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#F1F7ED] px-3 py-1.5 text-xs font-semibold text-[#166534]">
+                                                            {donation.donation_type === "FUND" ? (
+                                                                <Wallet size={14} />
+                                                            ) : (
+                                                                <Package size={14} />
+                                                            )}
 
-                                                        {donation.donation_type === "FUND"
-                                                            ? "Fund Donation"
-                                                            : "Item Donation"}
-                                                    </span>
-                                                </div>
+                                                            {donation.donation_type === "FUND"
+                                                                ? "Fund Donation"
+                                                                : "Item Donation"}
+                                                        </span>
+                                                    </div>
 
-                                                {donation.donation_type === "FUND" ? (
-                                                    <div className="mt-5 grid grid-cols-1 gap-4 rounded-xl border border-[#E5EDE3] bg-[#F4F8F0] p-4 sm:grid-cols-2 sm:p-5">
-                                                        {donationPayments[donation.id]?.length ? (
-                                                            donationPayments[donation.id].map((payment) => (
-                                                                <div
-                                                                    key={payment.transaction_uuid}
-                                                                    className="grid grid-cols-1 gap-4 sm:col-span-2 sm:grid-cols-2"
-                                                                >
+                                                    {donation.donation_type === "FUND" ? (
+                                                        <div className="mt-5 grid grid-cols-1 gap-4 rounded-xl border border-[#E5EDE3] bg-[#F4F8F0] p-4 sm:grid-cols-2 sm:p-5">
+                                                            {donationPayments[donation.id]?.length ? (
+                                                                donationPayments[donation.id].map((payment) => (
+                                                                    <div
+                                                                        key={payment.transaction_uuid}
+                                                                        className="grid grid-cols-1 gap-4 sm:col-span-2 sm:grid-cols-2"
+                                                                    >
+                                                                        <div>
+                                                                            <p className="text-xs font-medium text-[#647568]">
+                                                                                Donation Amount
+                                                                            </p>
+
+                                                                            <p className="mt-1 text-2xl font-bold text-[#166534]">
+                                                                                {Number(payment.amount).toLocaleString("en-NP", {
+                                                                                    minimumFractionDigits: 2,
+                                                                                    maximumFractionDigits: 2,
+                                                                                })} {payment.currency}
+                                                                            </p>
+                                                                        </div>
+
+                                                                        <div className="sm:text-right">
+                                                                            <p className="text-xs font-medium text-[#647568] sm:mb-1">
+                                                                                Payment Status
+                                                                            </p>
+
+                                                                            <StatusBadge status={payment.status} />
+                                                                        </div>
+
+                                                                        <div className="border-t border-[#DDE7D9] pt-3 sm:col-span-2">
+                                                                            <p className="text-xs text-[#647568]">
+                                                                                Transaction ID
+                                                                            </p>
+
+                                                                            <p className="mt-1 break-all text-sm font-medium text-[#526B56]">
+                                                                                {payment.transaction_id || payment.transaction_uuid}
+                                                                            </p>
+                                                                        </div>
+
+                                                                        <div className="border-t border-[#DDE7D9] pt-3 sm:col-span-2">
+                                                                            <p className="text-xs text-[#647568]">
+                                                                                Payment Date
+                                                                            </p>
+
+                                                                            <p className="mt-1 text-sm font-medium text-[#526B56]">
+                                                                                {payment.paid_at
+                                                                                    ? new Date(payment.paid_at).toLocaleDateString("en-NP", {
+                                                                                        month: "short",
+                                                                                        day: "2-digit",
+                                                                                        year: "numeric",
+                                                                                    })
+                                                                                    : new Date(payment.created_at).toLocaleDateString("en-NP", {
+                                                                                        month: "short",
+                                                                                        day: "2-digit",
+                                                                                        year: "numeric",
+                                                                                    })}
+                                                                            </p>
+                                                                        </div>
+                                                                    </div>
+                                                                ))
+                                                            ) : (
+                                                                <>
                                                                     <div>
                                                                         <p className="text-xs font-medium text-[#647568]">
-                                                                            Donation Amount
+                                                                            Donation Type
                                                                         </p>
 
                                                                         <p className="mt-1 text-2xl font-bold text-[#166534]">
-                                                                            {Number(payment.amount).toLocaleString("en-NP", {
-                                                                                minimumFractionDigits: 2,
-                                                                                maximumFractionDigits: 2,
-                                                                            })} {payment.currency}
+                                                                            Fund Donation
                                                                         </p>
                                                                     </div>
 
                                                                     <div className="sm:text-right">
                                                                         <p className="text-xs font-medium text-[#647568] sm:mb-1">
-                                                                            Payment Status
+                                                                            Donation Status
                                                                         </p>
 
-                                                                        <StatusBadge status={payment.status} />
+                                                                        <StatusBadge status={donation.status} />
                                                                     </div>
 
                                                                     <div className="border-t border-[#DDE7D9] pt-3 sm:col-span-2">
                                                                         <p className="text-xs text-[#647568]">
-                                                                            Transaction ID
+                                                                            Donation Reference
                                                                         </p>
 
                                                                         <p className="mt-1 break-all text-sm font-medium text-[#526B56]">
-                                                                            {payment.transaction_id || payment.transaction_uuid}
+                                                                            {donation.reference_number}
                                                                         </p>
                                                                     </div>
-
-                                                                    <div className="border-t border-[#DDE7D9] pt-3 sm:col-span-2">
-                                                                        <p className="text-xs text-[#647568]">
-                                                                            Payment Date
-                                                                        </p>
-
-                                                                        <p className="mt-1 text-sm font-medium text-[#526B56]">
-                                                                            {payment.paid_at
-                                                                                ? new Date(payment.paid_at).toLocaleDateString("en-NP", {
-                                                                                    month: "short",
-                                                                                    day: "2-digit",
-                                                                                    year: "numeric",
-                                                                                })
-                                                                                : new Date(payment.created_at).toLocaleDateString("en-NP", {
-                                                                                    month: "short",
-                                                                                    day: "2-digit",
-                                                                                    year: "numeric",
-                                                                                })}
-                                                                        </p>
-                                                                    </div>
-                                                                </div>
-                                                            ))
-                                                        ) : (
-                                                            <>
-                                                                <div>
-                                                                    <p className="text-xs font-medium text-[#647568]">
-                                                                        Donation Type
-                                                                    </p>
-
-                                                                    <p className="mt-1 text-2xl font-bold text-[#166534]">
-                                                                        Fund Donation
-                                                                    </p>
-                                                                </div>
-
-                                                                <div className="sm:text-right">
-                                                                    <p className="text-xs font-medium text-[#647568] sm:mb-1">
-                                                                        Donation Status
-                                                                    </p>
-
-                                                                    <StatusBadge status={donation.status} />
-                                                                </div>
-
-                                                                <div className="border-t border-[#DDE7D9] pt-3 sm:col-span-2">
-                                                                    <p className="text-xs text-[#647568]">
-                                                                        Donation Reference
-                                                                    </p>
-
-                                                                    <p className="mt-1 break-all text-sm font-medium text-[#526B56]">
-                                                                        {donation.reference_number}
-                                                                    </p>
-                                                                </div>
-                                                            </>
-                                                        )}
-                                                    </div>
-                                                ) : (
-                                                    <div className="mt-5 rounded-xl border border-[#E5EDE3] bg-[#F4F8F0] p-4 sm:p-5">
-                                                        <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-[#647568]">
-                                                            Donated Items
-                                                        </p>
-
-                                                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                                            {donationItems[donation.id]?.map((item) => (
-                                                                <div
-                                                                    key={item.id}
-                                                                    className="flex items-center justify-between gap-3 rounded-xl border border-[#E5EDE3] bg-white p-3"
-                                                                >
-                                                                    <div>
-                                                                        <p className="text-sm font-semibold text-[#183B2A]">
-                                                                            {item.item_name}
-                                                                        </p>
-
-                                                                        <p className="mt-1 text-xs text-[#647568]">
-                                                                            {item.quantity} {item.unit}
-                                                                        </p>
-
-                                                                        {item.description && (
-                                                                            <p className="mt-1 text-xs text-[#829184]">
-                                                                                {item.description}
-                                                                            </p>
-                                                                        )}
-                                                                    </div>
-
-                                                                    <div className="flex shrink-0 items-center gap-2">
-                                                                        <span className="rounded-lg bg-[#F1F7ED] px-3 py-1.5 text-xs font-semibold text-[#166534]">
-                                                                            {item.condition}
-                                                                        </span>
-
-                                                                        <Package
-                                                                            size={18}
-                                                                            className="text-[#29904C]"
-                                                                        />
-                                                                    </div>
-                                                                </div>
-                                                            ))}
+                                                                </>
+                                                            )}
                                                         </div>
-                                                    </div>
-                                                )}
-                                            </div>
+                                                    ) : (
+                                                        <div className="mt-5 rounded-xl border border-[#E5EDE3] bg-[#F4F8F0] p-4 sm:p-5">
+                                                            <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-[#647568]">
+                                                                Donated Items
+                                                            </p>
 
-                                            <div className="mt-5 flex flex-col gap-3 border-t border-[#E8EDE4] pt-4 sm:flex-row sm:items-center sm:justify-between">
-                                                <p className="text-xs text-[#829184]">
-                                                    Donation reference: {donation.reference_number}
-                                                </p>
+                                                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                                                {donationItems[donation.id]?.map((item) => (
+                                                                    <div
+                                                                        key={item.id}
+                                                                        className="flex items-center justify-between gap-3 rounded-xl border border-[#E5EDE3] bg-white p-3"
+                                                                    >
+                                                                        <div>
+                                                                            <p className="text-sm font-semibold text-[#183B2A]">
+                                                                                {item.item_name}
+                                                                            </p>
 
-                                                <div className="flex flex-col gap-2 sm:flex-row">
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => setSelectedDonation(donation)}
-                                                        className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#DDE7D9] bg-white px-4 py-2.5 text-sm font-semibold text-[#166534] transition hover:border-[#29904C] hover:bg-[#F1F7ED]"
-                                                    >
-                                                        <Eye size={16} />
-                                                        View Details
-                                                    </button>
+                                                                            <p className="mt-1 text-xs text-[#647568]">
+                                                                                {item.quantity} {item.unit}
+                                                                            </p>
 
-                                                    {["SUBMITTED", "RECEIVED"].includes(donation.status) && (
-                                                        <button
-                                                            disabled
-                                                            className="inline-flex cursor-not-allowed items-center justify-center gap-2 rounded-xl bg-[#166534] px-4 py-2.5 text-sm font-semibold text-white opacity-50"
-                                                        >
-                                                            <CheckCircle2 size={16} />
-                                                            Verify Donation
-                                                        </button>
-                                                    )}
+                                                                            {item.description && (
+                                                                                <p className="mt-1 text-xs text-[#829184]">
+                                                                                    {item.description}
+                                                                                </p>
+                                                                            )}
+                                                                        </div>
 
-                                                    {(donation.status === "CANCELLED" || donation.status === "REJECTED") && (
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => {
-                                                                setActionError("");
-                                                                setSuccessMessage("");
-                                                                setDonationToDelete(donation);
-                                                            }}
-                                                            className="inline-flex items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-600 transition hover:border-red-300 hover:bg-red-100"
-                                                        >
-                                                            <Trash2 size={16} />
-                                                            Delete
-                                                        </button>
+                                                                        <div className="flex shrink-0 items-center gap-2">
+                                                                            <span className="rounded-lg bg-[#F1F7ED] px-3 py-1.5 text-xs font-semibold text-[#166534]">
+                                                                                {item.condition}
+                                                                            </span>
+
+                                                                            <Package
+                                                                                size={18}
+                                                                                className="text-[#29904C]"
+                                                                            />
+                                                                        </div>
+                                                                    </div>
+                                                                ))}
+                                                            </div>
+                                                        </div>
                                                     )}
                                                 </div>
+
+                                                <div className="mt-5 flex flex-col gap-3 border-t border-[#E8EDE4] pt-4 sm:flex-row sm:items-center sm:justify-between">
+                                                    <p className="text-xs text-[#829184]">
+                                                        Donation reference: {donation.reference_number}
+                                                    </p>
+
+                                                    <div className="flex flex-col gap-2 sm:flex-row">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setSelectedDonation(donation)}
+                                                            className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#DDE7D9] bg-white px-4 py-2.5 text-sm font-semibold text-[#166534] transition hover:border-[#29904C] hover:bg-[#F1F7ED]"
+                                                        >
+                                                            <Eye size={16} />
+                                                            View Details
+                                                        </button>
+
+                                                        {donation.donation_type === "ITEM" ? (
+                                                            isAssigned ? (
+                                                                <button
+                                                                    type="button"
+                                                                    disabled
+                                                                    className="inline-flex cursor-not-allowed items-center justify-center gap-2 rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-sm font-semibold text-green-700 opacity-80"
+                                                                >
+                                                                    <CheckCircle2 size={16} />
+                                                                    Assigned
+                                                                </button>
+                                                            ) : (
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => router.push("/dashboard/ngo-admin/item-deliveries")}
+                                                                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#166534] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#14532D]"
+                                                                >
+                                                                    <UserRoundPlus size={16} />
+                                                                    Assign Staff
+                                                                </button>
+                                                            )
+                                                        ) : (
+                                                            ["SUBMITTED", "RECEIVED"].includes(donation.status) && (
+                                                                <button
+                                                                    type="button"
+                                                                    disabled
+                                                                    className="inline-flex cursor-not-allowed items-center justify-center gap-2 rounded-xl bg-[#166534] px-4 py-2.5 text-sm font-semibold text-white opacity-50"
+                                                                >
+                                                                    <CheckCircle2 size={16} />
+                                                                    Verify Donation
+                                                                </button>
+                                                            )
+                                                        )}
+
+                                                        {(donation.status === "CANCELLED" || donation.status === "REJECTED") && (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => {
+                                                                    setActionError("");
+                                                                    setSuccessMessage("");
+                                                                    setDonationToDelete(donation);
+                                                                }}
+                                                                className="inline-flex items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-600 transition hover:border-red-300 hover:bg-red-100"
+                                                            >
+                                                                <Trash2 size={16} />
+                                                                Delete
+                                                            </button>
+                                                        )}
+                                                    </div>
+                                                </div>
                                             </div>
-                                        </div>
-                                    ))
+                                        );
+                                    })
                                 )}
                             </>
                         )}
