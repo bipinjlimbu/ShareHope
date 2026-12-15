@@ -86,7 +86,10 @@ export async function acceptFundDonation(
     formData.append("purpose", "ACCEPT");
     formData.append("transaction_uuid", payload.transaction_uuid);
     formData.append("transaction_id", payload.transaction_id);
-    formData.append("evidence_image", payload.evidence_image);
+
+    if (payload.evidence_image) {
+        formData.append("evidence_image", payload.evidence_image);
+    }
 
     if (payload.notes) {
         formData.append("notes", payload.notes);
