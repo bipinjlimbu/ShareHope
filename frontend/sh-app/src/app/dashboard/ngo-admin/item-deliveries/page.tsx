@@ -43,6 +43,7 @@ interface ItemDelivery {
     unit: string;
     condition: "NEW" | "USED";
     description: string;
+    is_assigned: boolean;
     created_at: string;
     status: "SUBMITTED";
     donation: Donation;
@@ -179,6 +180,7 @@ export default function ItemDeliveriesPage() {
                             unit: item.unit,
                             condition: item.condition,
                             description: item.description,
+                            is_assigned: item.is_assigned,
                             created_at: donation.created_at,
                             status: "SUBMITTED" as const,
                             donation,
@@ -526,17 +528,28 @@ export default function ItemDeliveriesPage() {
                                         </div>
 
                                         <div className="mt-auto grid grid-cols-2 gap-3 border-t border-[#EEF2EA] pt-4">
-                                            <button
-                                                type="button"
-                                                onClick={() =>
-                                                    setAssignmentDonation(
-                                                        delivery.donation
-                                                    )
-                                                }
-                                                className="flex items-center justify-center gap-2 rounded-xl bg-[#166534] px-3 py-3 text-sm font-semibold text-white transition hover:bg-[#124D29]"
-                                            >
-                                                Assign Staff
-                                            </button>
+                                            {delivery.is_assigned ? (
+                                                <button
+                                                    type="button"
+                                                    disabled
+                                                    className="flex cursor-not-allowed items-center justify-center gap-2 rounded-xl bg-[#E5F2E1] px-3 py-3 text-sm font-semibold text-[#166534]"
+                                                >
+                                                    <CheckCircle2 size={17} />
+                                                    Assigned
+                                                </button>
+                                            ) : (
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        setAssignmentDonation(
+                                                            delivery.donation
+                                                        )
+                                                    }
+                                                    className="flex items-center justify-center gap-2 rounded-xl bg-[#166534] px-3 py-3 text-sm font-semibold text-white transition hover:bg-[#124D29]"
+                                                >
+                                                    Assign Staff
+                                                </button>
+                                            )}
 
                                             <button
                                                 type="button"
@@ -582,6 +595,17 @@ export default function ItemDeliveriesPage() {
                 <StaffAssignmentUsersListModal
                     donationId={assignmentDonation.id}
                     referenceNumber={assignmentDonation.reference_number}
+                    onAssigned={() => {
+                        setDeliveries((previousDeliveries) =>
+                            previousDeliveries.map((delivery) =>
+                                delivery.donation_id === assignmentDonation.id
+                                    ? { ...delivery, is_assigned: true }
+                                    : delivery
+                            )
+                        );
+
+                        setAssignmentDonation(null);
+                    }}
                     onClose={() => setAssignmentDonation(null)}
                 />
             )}
