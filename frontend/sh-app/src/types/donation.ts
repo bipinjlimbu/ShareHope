@@ -37,6 +37,7 @@ export interface DonationItem {
     unit: string;
     condition: DonationItemCondition;
     description: string;
+    is_assigned: boolean;
 }
 
 export type DonationItemList = DonationItem[];
