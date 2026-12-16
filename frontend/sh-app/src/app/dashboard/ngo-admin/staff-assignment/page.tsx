@@ -481,8 +481,8 @@ export default function ItemDeliveriesPage() {
 
                                                 <span
                                                     className={`mt-1 inline-flex rounded-md px-2.5 py-1 text-xs font-semibold ${delivery.condition === "NEW"
-                                                            ? "bg-[#E5F2E1] text-[#166534]"
-                                                            : "bg-[#F0F0E9] text-[#77734C]"
+                                                        ? "bg-[#E5F2E1] text-[#166534]"
+                                                        : "bg-[#F0F0E9] text-[#77734C]"
                                                         }`}
                                                 >
                                                     {delivery.condition === "NEW"
