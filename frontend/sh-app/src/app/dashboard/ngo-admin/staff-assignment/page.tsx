@@ -29,7 +29,7 @@ import { getProfile } from "@/services/profileService";
 
 import DonationDetailsModal from "@/components/dashboard/DonationDetailsModal";
 import StaffAssignmentUsersListModal from "@/components/ngo-admin/StaffAssignmentUsersListModal";
-import ItemDeliveryTrackingPageSkeleton from "@/components/skeleton/ngo-admin/ItemDeliveryTrackingPageSkeleton";
+import StaffAssignmentSkeleton from "@/components/skeleton/ngo-admin/StaffAssignmentSkeleton";
 
 interface ItemDelivery {
     id: number;
@@ -196,7 +196,7 @@ export default function ItemDeliveriesPage() {
             } catch {
                 if (isMounted) {
                     setError(
-                        "Failed to load item deliveries. Please try again."
+                        "Failed to load staff assignments. Please try again."
                     );
                 }
             } finally {
@@ -245,7 +245,7 @@ export default function ItemDeliveriesPage() {
     }, [deliveries, searchQuery, conditionFilter]);
 
     if (loading) {
-        return <ItemDeliveryTrackingPageSkeleton />;
+        return <StaffAssignmentSkeleton />;
     }
 
     return (
@@ -255,7 +255,7 @@ export default function ItemDeliveriesPage() {
                     <header className="mb-8 flex flex-col justify-between gap-5 rounded-2xl border border-[#E5EDE3] bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:p-7 lg:p-8">
                         <div className="min-w-0 flex-1">
                             <h1 className="text-3xl font-bold tracking-tight text-[#183B2A] sm:text-4xl">
-                                Item Deliveries
+                                Staff Assignment
                             </h1>
 
                             <p className="mt-2 max-w-2xl text-sm leading-6 text-[#647568] sm:text-base">
@@ -275,18 +275,18 @@ export default function ItemDeliveriesPage() {
                                     {totalDonations.toLocaleString("en-NP")}
                                 </p>
                                 <p className="mt-0.5 whitespace-nowrap text-xs text-[#647568]">
-                                    Total deliveries
+                                    Total assignments
                                 </p>
                             </div>
                         </div>
                     </header>
 
                     <section
-                        aria-label="Item delivery statistics"
+                        aria-label="Staff assignment statistics"
                         className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 2xl:grid-cols-3"
                     >
                         <SummaryCard
-                            title="Submitted Donations"
+                            title="Pending Assignments"
                             value={totalDonations}
                             description="Physical donations awaiting staff assignment"
                             icon={ClipboardList}
@@ -322,7 +322,7 @@ export default function ItemDeliveriesPage() {
                                         setSearchQuery(event.target.value)
                                     }
                                     placeholder="Search item, campaign, donor or reference..."
-                                    aria-label="Search item deliveries"
+                                    aria-label="Search staff assignments"
                                     className="h-12 w-full rounded-xl border border-[#DDE7D9] bg-[#FFFCF6] pl-11 pr-10 text-sm text-[#183B2A] outline-none transition placeholder:text-[#91A092] focus:border-[#35A45C] focus:ring-4 focus:ring-[#35A45C]/10"
                                 />
 
@@ -346,7 +346,7 @@ export default function ItemDeliveriesPage() {
                                             event.target.value as ConditionFilter
                                         )
                                     }
-                                    aria-label="Filter donations by item condition"
+                                    aria-label="Filter assignments by item condition"
                                     className="h-12 min-w-0 rounded-xl border border-[#DDE7D9] bg-white px-4 text-sm text-[#183B2A] outline-none transition focus:border-[#35A45C] focus:ring-4 focus:ring-[#35A45C]/10"
                                 >
                                     <option value="ALL">All conditions</option>
@@ -360,7 +360,7 @@ export default function ItemDeliveriesPage() {
                     <div className="mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
                         <div className="min-w-0">
                             <h2 className="text-xl font-bold text-[#183B2A]">
-                                Submitted Item Donations
+                                Staff Assignments
                             </h2>
 
                             <p className="mt-1 text-sm text-[#647568]">
@@ -390,7 +390,7 @@ export default function ItemDeliveriesPage() {
                     {error ? (
                         <section className="rounded-2xl border border-dashed border-[#D5E3D0] bg-white px-6 py-16 text-center">
                             <h3 className="text-lg font-bold text-[#183B2A]">
-                                Unable to load item donations
+                                Unable to load staff assignments
                             </h3>
 
                             <p className="mt-2 text-sm text-red-600">
@@ -405,8 +405,8 @@ export default function ItemDeliveriesPage() {
 
                             <h3 className="mt-4 text-lg font-bold text-[#183B2A]">
                                 {deliveries.length === 0
-                                    ? "No item donations available"
-                                    : "No matching item donations"}
+                                    ? "No staff assignments available"
+                                    : "No matching staff assignments"}
                             </h3>
 
                             <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-[#647568]">
@@ -430,7 +430,7 @@ export default function ItemDeliveriesPage() {
                         </section>
                     ) : (
                         <section
-                            aria-label="Submitted item donations"
+                            aria-label="Staff assignments"
                             className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-2 lg:gap-6 2xl:gap-7"
                         >
                             {filteredDeliveries.map((delivery) => (
@@ -481,8 +481,8 @@ export default function ItemDeliveriesPage() {
 
                                                 <span
                                                     className={`mt-1 inline-flex rounded-md px-2.5 py-1 text-xs font-semibold ${delivery.condition === "NEW"
-                                                        ? "bg-[#E5F2E1] text-[#166534]"
-                                                        : "bg-[#F0F0E9] text-[#77734C]"
+                                                            ? "bg-[#E5F2E1] text-[#166534]"
+                                                            : "bg-[#F0F0E9] text-[#77734C]"
                                                         }`}
                                                 >
                                                     {delivery.condition === "NEW"
