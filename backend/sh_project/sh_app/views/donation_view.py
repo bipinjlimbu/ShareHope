@@ -526,6 +526,10 @@ def donation_verify_view(request, donation_id):
             if donation_type == Donation.DonationType.FUND:
                 payment.status = Payment.Status.ACCEPTED
                 payment.save()
+                
+                donation.campaign.collected_amount = payment.amount
+                donation.campaign.save()
+                donation.save()
             
             donation.status = Donation.Status.APPROVED
             donation.save()
