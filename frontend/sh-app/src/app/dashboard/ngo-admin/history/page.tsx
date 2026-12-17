@@ -12,11 +12,16 @@ import {
     XCircle,
     Eye,
 } from "lucide-react";
-import type { Donation } from "@/types/donation";
+import type {
+    Donation,
+    DonationItemList,
+    DonationPaymentRecordList,
+} from "@/types/donation";
 import { getDonations } from "@/services/donationService";
 import { getNGOByUser } from "@/services/ngoService";
 import { getProfile } from "@/services/profileService";
 import DonationHistorySkeleton from "@/components/skeleton/ngo-admin/DonationHistorySkeleton";
+import DonationDetailsModal from "@/components/dashboard/DonationDetailsModal";
 
 function StatusBadge({ status }: { status: string }) {
     const styles: Record<string, string> = {
@@ -63,6 +68,7 @@ export default function DonationHistoryPage() {
     const [donations, setDonations] = useState<Donation[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+    const [selectedDonation, setSelectedDonation] = useState<Donation | null>(null);
 
     useEffect(() => {
         const fetchDonations = async () => {
@@ -81,7 +87,7 @@ export default function DonationHistoryPage() {
                 const completedDonations = response.filter(
                     (donation) =>
                         getCampaignNGOId(donation) === ngo.id &&
-                        (donation.status === "APPROVED")
+                        donation.status === "APPROVED"
                 );
 
                 setDonations(completedDonations);
@@ -325,8 +331,9 @@ export default function DonationHistoryPage() {
 
                                             <td className="px-4 py-4">
                                                 <button
-                                                    disabled
-                                                    className="inline-flex cursor-not-allowed items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#166534] px-3.5 py-2.5 text-xs font-semibold text-white opacity-50"
+                                                    type="button"
+                                                    onClick={() => setSelectedDonation(donation)}
+                                                    className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#166534] px-3.5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#14532D]"
                                                 >
                                                     <Eye size={15} />
                                                     View Details
@@ -349,6 +356,15 @@ export default function DonationHistoryPage() {
                     </div>
                 </div>
             </div>
+
+            {selectedDonation && (
+                <DonationDetailsModal
+                    donation={selectedDonation}
+                    payments={[] as DonationPaymentRecordList}
+                    items={(selectedDonation.items || []) as DonationItemList}
+                    onClose={() => setSelectedDonation(null)}
+                />
+            )}
         </main>
     );
 }
