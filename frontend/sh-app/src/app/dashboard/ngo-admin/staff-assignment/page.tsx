@@ -45,7 +45,7 @@ interface ItemDelivery {
     description: string;
     is_assigned: boolean;
     created_at: string;
-    status: "SUBMITTED";
+    status: Donation["status"];
     donation: Donation;
     donationItems: DonationItemList;
 }
@@ -116,7 +116,6 @@ function SummaryCard({
 
 export default function ItemDeliveriesPage() {
     const [deliveries, setDeliveries] = useState<ItemDelivery[]>([]);
-    const [totalDonations, setTotalDonations] = useState(0);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
 
@@ -182,7 +181,7 @@ export default function ItemDeliveriesPage() {
                             description: item.description,
                             is_assigned: item.is_assigned,
                             created_at: donation.created_at,
-                            status: "SUBMITTED" as const,
+                            status: donation.status,
                             donation,
                             donationItems: items,
                         }));
@@ -191,7 +190,6 @@ export default function ItemDeliveriesPage() {
 
                 if (isMounted) {
                     setDeliveries(itemResults.flat());
-                    setTotalDonations(submittedItemDonations.length);
                 }
             } catch {
                 if (isMounted) {
@@ -218,9 +216,17 @@ export default function ItemDeliveriesPage() {
         0
     );
 
-    const newConditionCount = deliveries.filter(
-        (delivery) => delivery.condition === "NEW"
-    ).length;
+    const nonReceivedDonationCount = new Set(
+        deliveries
+            .filter((delivery) => delivery.donation.status !== "RECEIVED")
+            .map((delivery) => delivery.donation_id)
+    ).size;
+
+    const pendingAssignmentCount = new Set(
+        deliveries
+            .filter((delivery) => !delivery.is_assigned)
+            .map((delivery) => delivery.donation_id)
+    ).size;
 
     const filteredDeliveries = useMemo(() => {
         const query = searchQuery.trim().toLowerCase();
@@ -272,10 +278,12 @@ export default function ItemDeliveriesPage() {
 
                             <div>
                                 <p className="text-xl font-bold leading-6 text-[#183B2A]">
-                                    {totalDonations.toLocaleString("en-NP")}
+                                    {pendingAssignmentCount.toLocaleString(
+                                        "en-NP"
+                                    )}
                                 </p>
                                 <p className="mt-0.5 whitespace-nowrap text-xs text-[#647568]">
-                                    Total assignments
+                                    Pending assignments
                                 </p>
                             </div>
                         </div>
@@ -286,24 +294,24 @@ export default function ItemDeliveriesPage() {
                         className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 2xl:grid-cols-3"
                     >
                         <SummaryCard
-                            title="Pending Assignments"
-                            value={totalDonations}
-                            description="Physical donations awaiting staff assignment"
+                            title="Non-Received Donations"
+                            value={nonReceivedDonationCount}
+                            description="Donations that have not yet been marked as received"
                             icon={ClipboardList}
+                        />
+
+                        <SummaryCard
+                            title="Pending Assignment"
+                            value={pendingAssignmentCount}
+                            description="Donations with items still awaiting staff assignment"
+                            icon={Clock3}
                         />
 
                         <SummaryCard
                             title="Total Items"
                             value={totalItems}
-                            description="Total quantity across submitted donations"
+                            description="Total quantity across submitted item donations"
                             icon={Package}
-                        />
-
-                        <SummaryCard
-                            title="New Condition"
-                            value={newConditionCount}
-                            description="Donations submitted in new condition"
-                            icon={CheckCircle2}
                         />
                     </section>
 
@@ -365,7 +373,9 @@ export default function ItemDeliveriesPage() {
 
                             <p className="mt-1 text-sm text-[#647568]">
                                 Showing{" "}
-                                {filteredDeliveries.length.toLocaleString("en-NP")}{" "}
+                                {filteredDeliveries.length.toLocaleString(
+                                    "en-NP"
+                                )}{" "}
                                 of{" "}
                                 {deliveries.length.toLocaleString("en-NP")}{" "}
                                 items
@@ -480,12 +490,14 @@ export default function ItemDeliveriesPage() {
                                                 </p>
 
                                                 <span
-                                                    className={`mt-1 inline-flex rounded-md px-2.5 py-1 text-xs font-semibold ${delivery.condition === "NEW"
+                                                    className={`mt-1 inline-flex rounded-md px-2.5 py-1 text-xs font-semibold ${delivery.condition ===
+                                                        "NEW"
                                                         ? "bg-[#E5F2E1] text-[#166534]"
                                                         : "bg-[#F0F0E9] text-[#77734C]"
                                                         }`}
                                                 >
-                                                    {delivery.condition === "NEW"
+                                                    {delivery.condition ===
+                                                        "NEW"
                                                         ? "New"
                                                         : "Used"}
                                                 </span>
@@ -523,7 +535,9 @@ export default function ItemDeliveriesPage() {
 
                                             <div className="flex items-center gap-1.5 text-xs text-[#89978B]">
                                                 <CalendarDays size={14} />
-                                                {formatDate(delivery.created_at)}
+                                                {formatDate(
+                                                    delivery.created_at
+                                                )}
                                             </div>
                                         </div>
 
