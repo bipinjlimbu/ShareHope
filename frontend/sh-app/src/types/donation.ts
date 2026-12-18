@@ -128,6 +128,14 @@ export interface DonationVerificationResponse {
     message: string;
 }
 
+export interface MarkItemDonationReceivedPayload {
+    is_received: boolean;
+}
+
+export interface MarkItemDonationReceivedResponse {
+    message: string;
+}
+
 export interface AcceptFundDonationPayload {
     transaction_uuid: string;
     transaction_id: string;
