@@ -13,6 +13,7 @@ import {
     getDonationItems,
     markItemDonationReceived,
     acceptItemDonation,
+    rejectItemDonation,
 } from "@/services/donationService";
 
 import AssignedTasksSkeleton from "@/components/skeleton/ngo-staff/AssignedTasksSkeleton";
@@ -125,7 +126,12 @@ export default function StaffTasksPage() {
     );
 
     const filteredTasks = useMemo(() => {
-        let result = [...tasks];
+        let result = tasks.filter(
+            (task) =>
+                task.donation.donation_type === "ITEM" &&
+                (task.donation.status === "SUBMITTED" ||
+                    task.donation.status === "RECEIVED")
+        );
 
         if (receiptFilter === "PENDING") {
             result = result.filter((task) => !task.is_received);
@@ -285,6 +291,38 @@ export default function StaffTasksPage() {
                 error instanceof Error
                     ? error.message
                     : "Failed to verify item donation. Please try again."
+            );
+        } finally {
+            setUpdatingTaskId(null);
+        }
+    }
+
+    async function handleRejectItemDonation(task: NGOStaffAssignment) {
+        if (updatingTaskId !== null) {
+            return;
+        }
+
+        try {
+            setUpdatingTaskId(task.id);
+            setActionError("");
+            setSuccessMessage("");
+
+            await rejectItemDonation(task.donation.id, {
+                notes: verificationNotes.trim() || undefined,
+                evidence_image: evidenceImage || undefined,
+            });
+
+            setTasks((previous) =>
+                previous.filter((record) => record.id !== task.id)
+            );
+
+            resetVerification();
+            setSuccessMessage("Item donation rejected successfully.");
+        } catch (error: unknown) {
+            setActionError(
+                error instanceof Error
+                    ? error.message
+                    : "Failed to reject item donation. Please try again."
             );
         } finally {
             setUpdatingTaskId(null);
@@ -695,11 +733,12 @@ export default function StaffTasksPage() {
 
                                                             <button
                                                                 type="button"
-                                                                disabled
-                                                                className="inline-flex cursor-not-allowed items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-600 opacity-60"
+                                                                onClick={() => handleRejectItemDonation(task)}
+                                                                disabled={isUpdating}
+                                                                className="inline-flex items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-600 transition hover:border-red-300 hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50"
                                                             >
-                                                                <Ban size={16} />
-                                                                Reject
+                                                                <X size={16} />
+                                                                {isUpdating ? "Rejecting..." : "Reject"}
                                                             </button>
 
                                                             <button
