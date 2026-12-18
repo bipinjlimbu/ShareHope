@@ -1,16 +1,19 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 
 import type {
     NGOStaffAssignment,
     Donation,
     DonationItemList,
+    MarkItemDonationReceivedResponse,
 } from "@/types/donation";
 
 import {
     getAssignedTasks,
     getDonationItems,
+    markItemDonationReceived,
 } from "@/services/donationService";
 
 import AssignedTasksSkeleton from "@/components/skeleton/ngo-staff/AssignedTasksSkeleton";
@@ -50,9 +53,13 @@ function ReceiptBadge({ isReceived }: { isReceived: boolean }) {
 }
 
 export default function StaffTasksPage() {
+    const router = useRouter();
+
     const [tasks, setTasks] = useState<NGOStaffAssignment[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+    const [actionError, setActionError] = useState("");
+    const [updatingTaskId, setUpdatingTaskId] = useState<number | null>(null);
 
     const [searchTerm, setSearchTerm] = useState("");
     const [receiptFilter, setReceiptFilter] = useState("ALL");
@@ -61,8 +68,7 @@ export default function StaffTasksPage() {
     const [selectedDonation, setSelectedDonation] = useState<Donation | null>(
         null
     );
-    const [selectedItems, setSelectedItems] =
-        useState<DonationItemList>([]);
+    const [selectedItems, setSelectedItems] = useState<DonationItemList>([]);
     const [detailsLoading, setDetailsLoading] = useState(false);
     const [detailsError, setDetailsError] = useState("");
 
@@ -152,6 +158,44 @@ export default function StaffTasksPage() {
         return result;
     }, [tasks, receiptFilter, searchTerm, sortOrder]);
 
+    async function handleMarkReceived(task: NGOStaffAssignment) {
+        if (updatingTaskId !== null || task.is_received) {
+            return;
+        }
+
+        if (task.donation.donation_type !== "ITEM") {
+            setActionError("Only item donations can be marked as received.");
+            return;
+        }
+
+        try {
+            setUpdatingTaskId(task.id);
+            setActionError("");
+
+            await markItemDonationReceived(task.donation.id, {
+                is_received: true,
+            });
+
+            setTasks((previous) =>
+                previous.map((record) =>
+                    record.id === task.id
+                        ? { ...record, is_received: true }
+                        : record
+                )
+            );
+
+            router.push("/dashboard/ngo-staff/verifications");
+        } catch (error: unknown) {
+            setActionError(
+                error instanceof Error
+                    ? error.message
+                    : "Failed to mark donation as received. Please try again."
+            );
+        } finally {
+            setUpdatingTaskId(null);
+        }
+    }
+
     async function handleViewDetails(donation: Donation) {
         setSelectedDonation(donation);
         setSelectedItems([]);
@@ -186,7 +230,6 @@ export default function StaffTasksPage() {
     return (
         <main className="min-h-screen w-full bg-[#FFFCF6] px-1.5 py-3 sm:px-2.5 sm:py-4 lg:px-3 xl:px-4 2xl:px-5">
             <div className="mx-auto w-full max-w-[1600px] space-y-6">
-
                 <div className="rounded-2xl border border-[#E5EDE3] bg-white p-5 shadow-sm sm:p-7 lg:p-8">
                     <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
                         <div className="min-w-0">
@@ -324,6 +367,12 @@ export default function StaffTasksPage() {
                         </div>
                     </div>
 
+                    {actionError && (
+                        <div className="mt-4 rounded-xl border border-red-100 bg-red-50 p-4 text-sm text-red-700">
+                            {actionError}
+                        </div>
+                    )}
+
                     <div className="mt-5 space-y-4">
                         {error ? (
                             <div className="rounded-xl border border-red-100 bg-red-50 p-5 text-center text-sm text-red-700">
@@ -350,6 +399,7 @@ export default function StaffTasksPage() {
                             filteredTasks.map((task) => {
                                 const donation = task.donation;
                                 const items = donation.items || [];
+                                const isUpdating = updatingTaskId === task.id;
 
                                 return (
                                     <div
@@ -490,11 +540,23 @@ export default function StaffTasksPage() {
 
                                                 <button
                                                     type="button"
-                                                    disabled
-                                                    className="inline-flex cursor-not-allowed items-center justify-center gap-2 rounded-xl bg-[#166534] px-4 py-2.5 text-sm font-semibold text-white opacity-50"
+                                                    onClick={() => handleMarkReceived(task)}
+                                                    disabled={
+                                                        task.is_received ||
+                                                        updatingTaskId !== null ||
+                                                        donation.donation_type !== "ITEM"
+                                                    }
+                                                    className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white transition ${task.is_received
+                                                        ? "cursor-not-allowed bg-[#166534] opacity-60"
+                                                        : "bg-[#166534] hover:bg-[#14532D] disabled:cursor-not-allowed disabled:opacity-50"
+                                                        }`}
                                                 >
                                                     <CheckCircle2 size={16} />
-                                                    Verify Donation
+                                                    {isUpdating
+                                                        ? "Updating..."
+                                                        : task.is_received
+                                                            ? "Received"
+                                                            : "Mark Received"}
                                                 </button>
                                             </div>
                                         </div>
