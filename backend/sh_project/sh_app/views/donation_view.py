@@ -2,8 +2,8 @@ from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
-from ..models import User, Donation, DonationItem, Campaign, Notification, Payment, DonationVerification, NGOStaffAssignment
-from ..serializers import DonationSerializer, DonationItemSerializer, PaymentSerializer
+from ..models import User, Donation, DonationItem, Campaign, Notification, Payment, DonationVerification, NGOMembership, NGOStaffAssignment
+from ..serializers import DonationSerializer, DonationItemSerializer, PaymentSerializer, NGOStaffAssignmentSerializer
 from ..email_service import send_email
 from decimal import Decimal, InvalidOperation
 from django.utils import timezone
@@ -610,3 +610,21 @@ def assign_staff_view(request, donation_id):
         donation_item.save()
 
     return Response({'message': f'Staff {user.get_full_name()} assigned to donation {donation.reference_number} successfully.'}, status=status.HTTP_200_OK)
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def assigned_task_view(request):
+    if not request.user.is_authenticated:
+        return Response({'error': 'Authentication required.'}, status=status.HTTP_401_UNAUTHORIZED)
+    
+    try:
+        user = User.objects.get(pk=request.user.id)
+    except User.DoesNotExist:
+        return Response({'error': 'User not found.'}, status=status.HTTP_404_NOT_FOUND)
+    
+    if not NGOMembership.objects.filter(user=user).exists():
+        return Response({'error': 'You are not a member of any NGOs.'}, status=status.HTTP_403_FORBIDDEN)
+
+    assigned_tasks = NGOStaffAssignment.objects.filter(ngo_staff=user)
+    serializer = NGOStaffAssignmentSerializer(assigned_tasks, many=True)
+    return Response(serializer.data, status=status.HTTP_200_OK)
