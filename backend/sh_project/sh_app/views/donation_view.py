@@ -527,10 +527,15 @@ def donation_verify_view(request, donation_id):
                 payment.status = Payment.Status.ACCEPTED
                 payment.save()
                 
-                donation.campaign.collected_amount = payment.amount
+                donation.campaign.collected_amount += payment.amount
                 donation.campaign.save()
                 donation.save()
             
+            elif donation_type == Donation.DonationType.ITEM:
+                donation_item = DonationItem.objects.filter(donation=donation).first()
+                donation.campaign.collected_quantity += donation_item.quantity
+                donation.campaign.save()
+
             donation.status = Donation.Status.APPROVED
             donation.save()
             
