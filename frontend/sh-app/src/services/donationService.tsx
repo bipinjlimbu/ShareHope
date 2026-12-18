@@ -12,6 +12,8 @@ import type {
     DonationItem,
     DonationItemList,
     DonationVerificationResponse,
+    MarkItemDonationReceivedPayload,
+    MarkItemDonationReceivedResponse,
     AcceptFundDonationPayload,
     AcceptItemDonationPayload,
     RejectFundDonationPayload,
@@ -75,6 +77,19 @@ export async function donate(
     } catch (error: unknown) {
         throw error as DonationCreateErrors;
     }
+}
+
+export async function markItemDonationReceived(
+    donationId: number,
+    payload: MarkItemDonationReceivedPayload
+): Promise<MarkItemDonationReceivedResponse> {
+    return (await authFetch(`/donation/verify/${donationId}/`, {
+        method: "PATCH",
+        headers: {
+            "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+    })) as MarkItemDonationReceivedResponse;
 }
 
 export async function acceptFundDonation(
