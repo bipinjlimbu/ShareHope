@@ -2,10 +2,19 @@
 
 import { useEffect, useMemo, useState } from "react";
 
-import type { NGOStaffAssignment } from "@/types/donation";
-import { getAssignedTasks } from "@/services/donationService";
+import type {
+    NGOStaffAssignment,
+    Donation,
+    DonationItemList,
+} from "@/types/donation";
+
+import {
+    getAssignedTasks,
+    getDonationItems,
+} from "@/services/donationService";
 
 import AssignedTasksSkeleton from "@/components/skeleton/ngo-staff/AssignedTasksSkeleton";
+import DonationDetailsModal from "@/components/dashboard/DonationDetailsModal";
 
 import {
     CalendarDays,
@@ -49,6 +58,14 @@ export default function StaffTasksPage() {
     const [receiptFilter, setReceiptFilter] = useState("ALL");
     const [sortOrder, setSortOrder] = useState("NEWEST");
 
+    const [selectedDonation, setSelectedDonation] = useState<Donation | null>(
+        null
+    );
+    const [selectedItems, setSelectedItems] =
+        useState<DonationItemList>([]);
+    const [detailsLoading, setDetailsLoading] = useState(false);
+    const [detailsError, setDetailsError] = useState("");
+
     useEffect(() => {
         let isMounted = true;
 
@@ -85,7 +102,9 @@ export default function StaffTasksPage() {
     }, []);
 
     const receivedTasks = tasks.filter((task) => task.is_received);
+
     const pendingTasks = tasks.filter((task) => !task.is_received);
+
     const itemTasks = tasks.filter(
         (task) => task.donation.donation_type === "ITEM"
     );
@@ -133,6 +152,33 @@ export default function StaffTasksPage() {
         return result;
     }, [tasks, receiptFilter, searchTerm, sortOrder]);
 
+    async function handleViewDetails(donation: Donation) {
+        setSelectedDonation(donation);
+        setSelectedItems([]);
+        setDetailsError("");
+        setDetailsLoading(true);
+
+        try {
+            const itemsData = await getDonationItems(donation.id);
+            setSelectedItems(itemsData);
+        } catch (error: unknown) {
+            setDetailsError(
+                error instanceof Error
+                    ? error.message
+                    : "Failed to load donation item details."
+            );
+        } finally {
+            setDetailsLoading(false);
+        }
+    }
+
+    function handleCloseDetails() {
+        setSelectedDonation(null);
+        setSelectedItems([]);
+        setDetailsError("");
+        setDetailsLoading(false);
+    }
+
     if (loading) {
         return <AssignedTasksSkeleton />;
     }
@@ -140,6 +186,7 @@ export default function StaffTasksPage() {
     return (
         <main className="min-h-screen w-full bg-[#FFFCF6] px-1.5 py-3 sm:px-2.5 sm:py-4 lg:px-3 xl:px-4 2xl:px-5">
             <div className="mx-auto w-full max-w-[1600px] space-y-6">
+
                 <div className="rounded-2xl border border-[#E5EDE3] bg-white p-5 shadow-sm sm:p-7 lg:p-8">
                     <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
                         <div className="min-w-0">
@@ -434,8 +481,8 @@ export default function StaffTasksPage() {
                                             <div className="flex flex-col gap-2 sm:flex-row">
                                                 <button
                                                     type="button"
-                                                    disabled
-                                                    className="inline-flex cursor-not-allowed items-center justify-center gap-2 rounded-xl border border-[#DDE7D9] bg-white px-4 py-2.5 text-sm font-semibold text-[#829184] opacity-60"
+                                                    onClick={() => handleViewDetails(donation)}
+                                                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#DDE7D9] bg-white px-4 py-2.5 text-sm font-semibold text-[#166534] transition hover:border-[#166534] hover:bg-[#F1F7ED]"
                                                 >
                                                     <Eye size={16} />
                                                     View Details
@@ -462,6 +509,42 @@ export default function StaffTasksPage() {
                     </p>
                 </div>
             </div>
+
+            {selectedDonation && (
+                <>
+                    {detailsError ? (
+                        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#102719]/55 p-4 backdrop-blur-sm">
+                            <div className="w-full max-w-md rounded-2xl border border-[#E1E9DC] bg-[#FFFCF6] p-6 shadow-2xl">
+                                <h2 className="text-lg font-bold text-[#183B2A]">
+                                    Unable to load donation details
+                                </h2>
+
+                                <p className="mt-2 text-sm leading-6 text-red-600">
+                                    {detailsError}
+                                </p>
+
+                                <div className="mt-5 flex justify-end">
+                                    <button
+                                        type="button"
+                                        onClick={handleCloseDetails}
+                                        className="rounded-xl bg-[#166534] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#14532D]"
+                                    >
+                                        Close
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    ) : (
+                        <DonationDetailsModal
+                            donation={selectedDonation}
+                            payments={[]}
+                            items={selectedItems}
+                            loading={detailsLoading}
+                            onClose={handleCloseDetails}
+                        />
+                    )}
+                </>
+            )}
         </main>
     );
 }
