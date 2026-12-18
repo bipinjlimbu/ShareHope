@@ -14,6 +14,7 @@ import {
     markItemDonationReceived,
     acceptItemDonation,
     rejectItemDonation,
+    markItemDonationDamaged,
 } from "@/services/donationService";
 
 import AssignedTasksSkeleton from "@/components/skeleton/ngo-staff/AssignedTasksSkeleton";
@@ -118,12 +119,16 @@ export default function StaffTasksPage() {
         };
     }, []);
 
-    const receivedTasks = tasks.filter((task) => task.is_received);
-    const pendingTasks = tasks.filter((task) => !task.is_received);
-
-    const itemTasks = tasks.filter(
-        (task) => task.donation.donation_type === "ITEM"
+    const eligibleTasks = tasks.filter(
+        (task) =>
+            task.donation.donation_type === "ITEM" &&
+            (task.donation.status === "SUBMITTED" ||
+                task.donation.status === "RECEIVED")
     );
+
+    const receivedTasks = eligibleTasks.filter((task) => task.is_received);
+    const pendingTasks = eligibleTasks.filter((task) => !task.is_received);
+    const itemTasks = eligibleTasks;
 
     const filteredTasks = useMemo(() => {
         let result = tasks.filter(
@@ -329,6 +334,47 @@ export default function StaffTasksPage() {
         }
     }
 
+    async function handleMarkItemDonationDamaged(
+        task: NGOStaffAssignment
+    ) {
+        if (updatingTaskId !== null) {
+            return;
+        }
+
+        if (!evidenceImage) {
+            setActionError(
+                "Please upload an evidence image before marking the donation as damaged."
+            );
+            return;
+        }
+
+        try {
+            setUpdatingTaskId(task.id);
+            setActionError("");
+            setSuccessMessage("");
+
+            await markItemDonationDamaged(task.donation.id, {
+                notes: verificationNotes.trim() || undefined,
+                evidence_image: evidenceImage,
+            });
+
+            setTasks((previous) =>
+                previous.filter((record) => record.id !== task.id)
+            );
+
+            resetVerification();
+            setSuccessMessage("Item donation marked as damaged successfully.");
+        } catch (error: unknown) {
+            setActionError(
+                error instanceof Error
+                    ? error.message
+                    : "Failed to mark item donation as damaged. Please try again."
+            );
+        } finally {
+            setUpdatingTaskId(null);
+        }
+    }
+
     async function handleViewDetails(donation: Donation) {
         setSelectedDonation(donation);
         setSelectedItems([]);
@@ -382,7 +428,7 @@ export default function StaffTasksPage() {
 
                             <div>
                                 <p className="text-xl font-bold leading-6 text-[#183B2A]">
-                                    {tasks.length.toLocaleString("en-NP")}
+                                    {eligibleTasks.length.toLocaleString("en-NP")}
                                 </p>
 
                                 <p className="mt-0.5 whitespace-nowrap text-xs text-[#647568]">
@@ -397,7 +443,7 @@ export default function StaffTasksPage() {
                     {[
                         {
                             label: "Total Tasks",
-                            value: tasks.length,
+                            value: eligibleTasks.length,
                             icon: Layers3,
                         },
                         {
@@ -529,8 +575,8 @@ export default function StaffTasksPage() {
                                 </p>
 
                                 <p className="mt-1 text-xs text-[#829184]">
-                                    {tasks.length === 0
-                                        ? "You do not have any donation tasks assigned yet."
+                                    {eligibleTasks.length === 0
+                                        ? "You do not have any pending donation tasks assigned yet."
                                         : "Try changing your search or filters."}
                                 </p>
                             </div>
@@ -554,29 +600,38 @@ export default function StaffTasksPage() {
                                                             {donation.reference_number}
                                                         </span>
 
-                                                        <ReceiptBadge isReceived={task.is_received} />
+                                                        <ReceiptBadge
+                                                            isReceived={task.is_received}
+                                                        />
                                                     </div>
 
                                                     <h3 className="mt-3 text-lg font-bold text-[#183B2A] sm:text-xl">
-                                                        {donation.campaign?.title || "Untitled Campaign"}
+                                                        {donation.campaign?.title ||
+                                                            "Untitled Campaign"}
                                                     </h3>
 
                                                     <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-[#829184]">
                                                         <span className="inline-flex items-center gap-1.5">
                                                             <CalendarDays size={14} />
                                                             Assigned{" "}
-                                                            {new Date(task.assigned_at).toLocaleDateString("en-NP", {
-                                                                month: "short",
-                                                                day: "2-digit",
-                                                                year: "numeric",
-                                                            })}
+                                                            {new Date(
+                                                                task.assigned_at
+                                                            ).toLocaleDateString(
+                                                                "en-NP",
+                                                                {
+                                                                    month: "short",
+                                                                    day: "2-digit",
+                                                                    year: "numeric",
+                                                                }
+                                                            )}
                                                         </span>
 
                                                         <span className="inline-flex items-center gap-1.5">
                                                             <UserRound size={14} />
                                                             {donation.is_anonymous
                                                                 ? "Anonymous Donor"
-                                                                : donation.donor_name || "Unknown Donor"}
+                                                                : donation.donor_name ||
+                                                                "Unknown Donor"}
                                                         </span>
                                                     </div>
                                                 </div>
@@ -594,7 +649,10 @@ export default function StaffTasksPage() {
                                                     </p>
 
                                                     <span className="rounded-lg bg-white px-2.5 py-1 text-xs font-semibold text-[#166534]">
-                                                        {items.length} {items.length === 1 ? "Item" : "Items"}
+                                                        {items.length}{" "}
+                                                        {items.length === 1
+                                                            ? "Item"
+                                                            : "Items"}
                                                     </span>
                                                 </div>
 
@@ -616,7 +674,9 @@ export default function StaffTasksPage() {
                                                                         </p>
 
                                                                         <p className="mt-1 text-xs text-[#647568]">
-                                                                            Quantity: {item.quantity} {item.unit}
+                                                                            Quantity:{" "}
+                                                                            {item.quantity}{" "}
+                                                                            {item.unit}
                                                                         </p>
 
                                                                         {item.description && (
@@ -657,7 +717,9 @@ export default function StaffTasksPage() {
                                                     </p>
 
                                                     <div className="mt-1">
-                                                        <ReceiptBadge isReceived={task.is_received} />
+                                                        <ReceiptBadge
+                                                            isReceived={task.is_received}
+                                                        />
                                                     </div>
                                                 </div>
                                             </div>
@@ -676,7 +738,9 @@ export default function StaffTasksPage() {
                                                                 type="text"
                                                                 value={verificationNotes}
                                                                 onChange={(e) =>
-                                                                    setVerificationNotes(e.target.value)
+                                                                    setVerificationNotes(
+                                                                        e.target.value
+                                                                    )
                                                                 }
                                                                 placeholder="Enter verification notes..."
                                                                 disabled={isUpdating}
@@ -687,13 +751,17 @@ export default function StaffTasksPage() {
                                                                 ref={evidenceInputRef}
                                                                 type="file"
                                                                 accept="image/*"
-                                                                onChange={handleEvidenceImageChange}
+                                                                onChange={
+                                                                    handleEvidenceImageChange
+                                                                }
                                                                 className="hidden"
                                                             />
 
                                                             <button
                                                                 type="button"
-                                                                onClick={() => evidenceInputRef.current?.click()}
+                                                                onClick={() =>
+                                                                    evidenceInputRef.current?.click()
+                                                                }
                                                                 disabled={isUpdating}
                                                                 title={
                                                                     evidenceImage
@@ -714,31 +782,56 @@ export default function StaffTasksPage() {
                                                         <div className="flex flex-wrap items-center gap-2">
                                                             <button
                                                                 type="button"
-                                                                onClick={() => handleVerifyItemDonation(task)}
-                                                                disabled={isUpdating || !evidenceImage}
+                                                                onClick={() =>
+                                                                    handleVerifyItemDonation(
+                                                                        task
+                                                                    )
+                                                                }
+                                                                disabled={
+                                                                    isUpdating ||
+                                                                    !evidenceImage
+                                                                }
                                                                 className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#166534] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#14532D] disabled:cursor-not-allowed disabled:opacity-50"
                                                             >
                                                                 <CheckCircle2 size={16} />
-                                                                {isUpdating ? "Accepting..." : "Accept"}
+                                                                {isUpdating
+                                                                    ? "Accepting..."
+                                                                    : "Accept"}
                                                             </button>
 
                                                             <button
                                                                 type="button"
-                                                                disabled
-                                                                className="inline-flex cursor-not-allowed items-center justify-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm font-semibold text-amber-700 opacity-60"
+                                                                onClick={() =>
+                                                                    handleMarkItemDonationDamaged(
+                                                                        task
+                                                                    )
+                                                                }
+                                                                disabled={
+                                                                    isUpdating ||
+                                                                    !evidenceImage
+                                                                }
+                                                                className="inline-flex items-center justify-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm font-semibold text-amber-700 transition hover:border-amber-300 hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-50"
                                                             >
                                                                 <Ban size={16} />
-                                                                Damaged
+                                                                {isUpdating
+                                                                    ? "Processing..."
+                                                                    : "Damaged"}
                                                             </button>
 
                                                             <button
                                                                 type="button"
-                                                                onClick={() => handleRejectItemDonation(task)}
+                                                                onClick={() =>
+                                                                    handleRejectItemDonation(
+                                                                        task
+                                                                    )
+                                                                }
                                                                 disabled={isUpdating}
                                                                 className="inline-flex items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-600 transition hover:border-red-300 hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50"
                                                             >
                                                                 <X size={16} />
-                                                                {isUpdating ? "Rejecting..." : "Reject"}
+                                                                {isUpdating
+                                                                    ? "Rejecting..."
+                                                                    : "Reject"}
                                                             </button>
 
                                                             <button
@@ -756,7 +849,11 @@ export default function StaffTasksPage() {
                                                     <div className="flex flex-wrap items-center gap-2">
                                                         <button
                                                             type="button"
-                                                            onClick={() => handleViewDetails(donation)}
+                                                            onClick={() =>
+                                                                handleViewDetails(
+                                                                    donation
+                                                                )
+                                                            }
                                                             className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#DDE7D9] bg-white px-4 py-2.5 text-sm font-semibold text-[#166534] transition hover:border-[#166534] hover:bg-[#F1F7ED]"
                                                         >
                                                             <Eye size={16} />
@@ -766,18 +863,34 @@ export default function StaffTasksPage() {
                                                         {!task.is_received ? (
                                                             <button
                                                                 type="button"
-                                                                onClick={() => handleMarkReceived(task)}
-                                                                disabled={updatingTaskId !== null}
+                                                                onClick={() =>
+                                                                    handleMarkReceived(
+                                                                        task
+                                                                    )
+                                                                }
+                                                                disabled={
+                                                                    updatingTaskId !==
+                                                                    null
+                                                                }
                                                                 className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#166534] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#14532D] disabled:cursor-not-allowed disabled:opacity-50"
                                                             >
                                                                 <CheckCircle2 size={16} />
-                                                                {isUpdating ? "Updating..." : "Mark Received"}
+                                                                {isUpdating
+                                                                    ? "Updating..."
+                                                                    : "Mark Received"}
                                                             </button>
                                                         ) : !isVerifying ? (
                                                             <button
                                                                 type="button"
-                                                                onClick={() => handleOpenVerification(task.id)}
-                                                                disabled={updatingTaskId !== null}
+                                                                onClick={() =>
+                                                                    handleOpenVerification(
+                                                                        task.id
+                                                                    )
+                                                                }
+                                                                disabled={
+                                                                    updatingTaskId !==
+                                                                    null
+                                                                }
                                                                 className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#166534] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#14532D] disabled:cursor-not-allowed disabled:opacity-50"
                                                             >
                                                                 <CheckCircle2 size={16} />
@@ -804,7 +917,7 @@ export default function StaffTasksPage() {
                     </div>
 
                     <p className="mt-5 text-center text-xs text-[#829184]">
-                        Showing {filteredTasks.length} of {tasks.length} assigned tasks.
+                        Showing {filteredTasks.length} of {eligibleTasks.length} assigned tasks.
                     </p>
                 </div>
             </div>
