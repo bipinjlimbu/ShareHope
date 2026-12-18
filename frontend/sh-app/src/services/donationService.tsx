@@ -19,6 +19,7 @@ import type {
     DamagedItemDonationPayload,
     AssignStaffPayload,
     AssignStaffResponse,
+    NGOStaffAssignmentList,
 } from "@/types/donation";
 
 export async function getDonations(): Promise<DonationListResponse> {
@@ -189,4 +190,10 @@ export async function assignStaff(
         method: "POST",
         body: JSON.stringify(payload),
     })) as AssignStaffResponse;
+}
+
+export async function getAssignedTasks(): Promise<NGOStaffAssignmentList> {
+    return (await authFetch("/donation/assigned-tasks/", {
+        method: "GET",
+    })) as NGOStaffAssignmentList;
 }
