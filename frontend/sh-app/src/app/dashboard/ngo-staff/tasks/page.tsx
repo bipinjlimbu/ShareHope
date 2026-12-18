@@ -3,8 +3,9 @@
 import { useEffect, useMemo, useState } from "react";
 
 import type { NGOStaffAssignment } from "@/types/donation";
-
 import { getAssignedTasks } from "@/services/donationService";
+
+import AssignedTasksSkeleton from "@/components/skeleton/ngo-staff/AssignedTasksSkeleton";
 
 import {
     CalendarDays,
@@ -41,7 +42,6 @@ function ReceiptBadge({ isReceived }: { isReceived: boolean }) {
 
 export default function StaffTasksPage() {
     const [tasks, setTasks] = useState<NGOStaffAssignment[]>([]);
-
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
 
@@ -84,14 +84,8 @@ export default function StaffTasksPage() {
         };
     }, []);
 
-    const receivedTasks = tasks.filter(
-        (task) => task.is_received
-    );
-
-    const pendingTasks = tasks.filter(
-        (task) => !task.is_received
-    );
-
+    const receivedTasks = tasks.filter((task) => task.is_received);
+    const pendingTasks = tasks.filter((task) => !task.is_received);
     const itemTasks = tasks.filter(
         (task) => task.donation.donation_type === "ITEM"
     );
@@ -123,9 +117,7 @@ export default function StaffTasksPage() {
                     donation.donor_name,
                     donation.donor_email,
                     itemNames,
-                ].some((value) =>
-                    value?.toLowerCase().includes(search)
-                );
+                ].some((value) => value?.toLowerCase().includes(search));
             });
         }
 
@@ -142,47 +134,12 @@ export default function StaffTasksPage() {
     }, [tasks, receiptFilter, searchTerm, sortOrder]);
 
     if (loading) {
-        return (
-            <main className="min-h-screen w-full bg-[#FFFCF6] px-1.5 py-3 sm:px-2.5 sm:py-4 lg:px-3 xl:px-4 2xl:px-5">
-                <div className="mx-auto w-full max-w-[1600px] space-y-6 animate-pulse">
-                    <div className="rounded-2xl border border-[#E5EDE3] bg-white p-8">
-                        <div className="h-8 w-64 rounded-lg bg-[#E5EDE3]" />
-                        <div className="mt-3 h-4 w-80 max-w-full rounded bg-[#F1F7ED]" />
-                    </div>
-
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                        {[1, 2, 3, 4].map((item) => (
-                            <div
-                                key={item}
-                                className="h-32 rounded-2xl border border-[#E5EDE3] bg-white p-5"
-                            >
-                                <div className="h-4 w-28 rounded bg-[#E5EDE3]" />
-                                <div className="mt-6 h-9 w-16 rounded bg-[#F1F7ED]" />
-                            </div>
-                        ))}
-                    </div>
-
-                    <div className="rounded-2xl border border-[#E5EDE3] bg-white p-5">
-                        <div className="h-6 w-40 rounded bg-[#E5EDE3]" />
-                        <div className="mt-5 h-12 rounded-xl bg-[#F1F7ED]" />
-                        <div className="mt-5 space-y-4">
-                            {[1, 2].map((item) => (
-                                <div
-                                    key={item}
-                                    className="h-48 rounded-2xl bg-[#F1F7ED]"
-                                />
-                            ))}
-                        </div>
-                    </div>
-                </div>
-            </main>
-        );
+        return <AssignedTasksSkeleton />;
     }
 
     return (
         <main className="min-h-screen w-full bg-[#FFFCF6] px-1.5 py-3 sm:px-2.5 sm:py-4 lg:px-3 xl:px-4 2xl:px-5">
             <div className="mx-auto w-full max-w-[1600px] space-y-6">
-
                 <div className="rounded-2xl border border-[#E5EDE3] bg-white p-5 shadow-sm sm:p-7 lg:p-8">
                     <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
                         <div className="min-w-0">
@@ -501,7 +458,7 @@ export default function StaffTasksPage() {
                     </div>
 
                     <p className="mt-5 text-center text-xs text-[#829184]">
-                        {`Showing ${filteredTasks.length} of ${tasks.length} assigned tasks.`}
+                        Showing {filteredTasks.length} of {tasks.length} assigned tasks.
                     </p>
                 </div>
             </div>
