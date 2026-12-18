@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import type {
     NGOStaffAssignment,
@@ -12,6 +12,7 @@ import {
     getAssignedTasks,
     getDonationItems,
     markItemDonationReceived,
+    acceptItemDonation,
 } from "@/services/donationService";
 
 import AssignedTasksSkeleton from "@/components/skeleton/ngo-staff/AssignedTasksSkeleton";
@@ -29,6 +30,9 @@ import {
     ClipboardList,
     UserRound,
     Eye,
+    ImagePlus,
+    X,
+    Ban,
 } from "lucide-react";
 
 function ReceiptBadge({ isReceived }: { isReceived: boolean }) {
@@ -51,11 +55,21 @@ function ReceiptBadge({ isReceived }: { isReceived: boolean }) {
 }
 
 export default function StaffTasksPage() {
+    const evidenceInputRef = useRef<HTMLInputElement>(null);
+
     const [tasks, setTasks] = useState<NGOStaffAssignment[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [actionError, setActionError] = useState("");
+    const [successMessage, setSuccessMessage] = useState("");
+
     const [updatingTaskId, setUpdatingTaskId] = useState<number | null>(null);
+    const [verificationTaskId, setVerificationTaskId] = useState<number | null>(
+        null
+    );
+
+    const [verificationNotes, setVerificationNotes] = useState("");
+    const [evidenceImage, setEvidenceImage] = useState<File | null>(null);
 
     const [searchTerm, setSearchTerm] = useState("");
     const [receiptFilter, setReceiptFilter] = useState("ALL");
@@ -104,7 +118,6 @@ export default function StaffTasksPage() {
     }, []);
 
     const receivedTasks = tasks.filter((task) => task.is_received);
-
     const pendingTasks = tasks.filter((task) => !task.is_received);
 
     const itemTasks = tasks.filter(
@@ -154,6 +167,17 @@ export default function StaffTasksPage() {
         return result;
     }, [tasks, receiptFilter, searchTerm, sortOrder]);
 
+    function resetVerification() {
+        setVerificationTaskId(null);
+        setVerificationNotes("");
+        setEvidenceImage(null);
+        setActionError("");
+
+        if (evidenceInputRef.current) {
+            evidenceInputRef.current.value = "";
+        }
+    }
+
     async function handleMarkReceived(task: NGOStaffAssignment) {
         if (updatingTaskId !== null || task.is_received) {
             return;
@@ -167,6 +191,7 @@ export default function StaffTasksPage() {
         try {
             setUpdatingTaskId(task.id);
             setActionError("");
+            setSuccessMessage("");
 
             await markItemDonationReceived(task.donation.id, {
                 is_received: true,
@@ -179,11 +204,87 @@ export default function StaffTasksPage() {
                         : record
                 )
             );
+
+            setSuccessMessage("Item donation marked as received successfully.");
         } catch (error: unknown) {
             setActionError(
                 error instanceof Error
                     ? error.message
                     : "Failed to mark donation as received. Please try again."
+            );
+        } finally {
+            setUpdatingTaskId(null);
+        }
+    }
+
+    function handleOpenVerification(taskId: number) {
+        setVerificationTaskId(taskId);
+        setVerificationNotes("");
+        setEvidenceImage(null);
+        setActionError("");
+        setSuccessMessage("");
+
+        if (evidenceInputRef.current) {
+            evidenceInputRef.current.value = "";
+        }
+    }
+
+    function handleEvidenceImageChange(
+        event: React.ChangeEvent<HTMLInputElement>
+    ) {
+        const file = event.target.files?.[0];
+
+        if (!file) return;
+
+        if (!file.type.startsWith("image/")) {
+            setActionError("Please select a valid image file.");
+            event.target.value = "";
+            setEvidenceImage(null);
+            return;
+        }
+
+        if (file.size > 5 * 1024 * 1024) {
+            setActionError("Image size must not exceed 5 MB.");
+            event.target.value = "";
+            setEvidenceImage(null);
+            return;
+        }
+
+        setActionError("");
+        setEvidenceImage(file);
+    }
+
+    async function handleVerifyItemDonation(task: NGOStaffAssignment) {
+        if (updatingTaskId !== null) {
+            return;
+        }
+
+        if (!evidenceImage) {
+            setActionError("Please upload an evidence image before accepting.");
+            return;
+        }
+
+        try {
+            setUpdatingTaskId(task.id);
+            setActionError("");
+            setSuccessMessage("");
+
+            await acceptItemDonation(task.donation.id, {
+                notes: verificationNotes.trim() || undefined,
+                evidence_image: evidenceImage,
+            });
+
+            setTasks((previous) =>
+                previous.filter((record) => record.id !== task.id)
+            );
+
+            resetVerification();
+            setSuccessMessage("Item donation verified successfully.");
+        } catch (error: unknown) {
+            setActionError(
+                error instanceof Error
+                    ? error.message
+                    : "Failed to verify item donation. Please try again."
             );
         } finally {
             setUpdatingTaskId(null);
@@ -367,6 +468,12 @@ export default function StaffTasksPage() {
                         </div>
                     )}
 
+                    {successMessage && (
+                        <div className="mt-4 rounded-xl border border-green-100 bg-green-50 p-4 text-sm text-green-700">
+                            {successMessage}
+                        </div>
+                    )}
+
                     <div className="mt-5 space-y-4">
                         {error ? (
                             <div className="rounded-xl border border-red-100 bg-red-50 p-5 text-center text-sm text-red-700">
@@ -394,6 +501,7 @@ export default function StaffTasksPage() {
                                 const donation = task.donation;
                                 const items = donation.items || [];
                                 const isUpdating = updatingTaskId === task.id;
+                                const isVerifying = verificationTaskId === task.id;
 
                                 return (
                                     <div
@@ -517,45 +625,138 @@ export default function StaffTasksPage() {
                                             </div>
                                         </div>
 
-                                        <div className="flex flex-col gap-3 border-t border-[#E8EDE4] bg-[#FAFCF8] px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-                                            <p className="text-xs text-[#829184]">
-                                                Task ID: #{task.id}
-                                            </p>
+                                        <div className="border-t border-[#E8EDE4] bg-[#FAFCF8] px-4 py-3 sm:px-5">
+                                            <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+                                                <p className="shrink-0 text-xs text-[#829184]">
+                                                    Task ID: #{task.id}
+                                                </p>
 
-                                            <div className="flex flex-col gap-2 sm:flex-row">
-                                                <button
-                                                    type="button"
-                                                    onClick={() => handleViewDetails(donation)}
-                                                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#DDE7D9] bg-white px-4 py-2.5 text-sm font-semibold text-[#166534] transition hover:border-[#166534] hover:bg-[#F1F7ED]"
-                                                >
-                                                    <Eye size={16} />
-                                                    View Details
-                                                </button>
+                                                <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
+                                                    {isVerifying && (
+                                                        <div className="flex min-w-0 flex-1 items-center gap-2">
+                                                            <input
+                                                                type="text"
+                                                                value={verificationNotes}
+                                                                onChange={(e) =>
+                                                                    setVerificationNotes(e.target.value)
+                                                                }
+                                                                placeholder="Enter verification notes..."
+                                                                disabled={isUpdating}
+                                                                className="min-w-0 flex-1 rounded-xl border border-[#DDE7D9] bg-white px-3 py-2.5 text-sm text-[#183B2A] outline-none transition placeholder:text-[#829184] focus:border-[#29904C] focus:ring-2 focus:ring-[#29904C]/10"
+                                                            />
 
-                                                {task.is_received ? (
-                                                    <button
-                                                        type="button"
-                                                        disabled
-                                                        className="inline-flex cursor-not-allowed items-center justify-center gap-2 rounded-xl bg-[#166534] px-4 py-2.5 text-sm font-semibold text-white opacity-50"
-                                                    >
-                                                        <CheckCircle2 size={16} />
-                                                        Verify Donation
-                                                    </button>
-                                                ) : (
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => handleMarkReceived(task)}
-                                                        disabled={
-                                                            updatingTaskId !== null ||
-                                                            donation.donation_type !== "ITEM"
-                                                        }
-                                                        className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#166534] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#14532D] disabled:cursor-not-allowed disabled:opacity-50"
-                                                    >
-                                                        <CheckCircle2 size={16} />
-                                                        {isUpdating ? "Updating..." : "Mark Received"}
-                                                    </button>
-                                                )}
+                                                            <input
+                                                                ref={evidenceInputRef}
+                                                                type="file"
+                                                                accept="image/*"
+                                                                onChange={handleEvidenceImageChange}
+                                                                className="hidden"
+                                                            />
+
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => evidenceInputRef.current?.click()}
+                                                                disabled={isUpdating}
+                                                                title={
+                                                                    evidenceImage
+                                                                        ? evidenceImage.name
+                                                                        : "Upload evidence image"
+                                                                }
+                                                                className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition disabled:cursor-not-allowed disabled:opacity-50 ${evidenceImage
+                                                                    ? "border-green-300 bg-green-50 text-green-700"
+                                                                    : "border-[#DDE7D9] bg-white text-[#166534] hover:border-[#29904C] hover:bg-[#F1F7ED]"
+                                                                    }`}
+                                                            >
+                                                                <ImagePlus size={19} />
+                                                            </button>
+                                                        </div>
+                                                    )}
+
+                                                    {isVerifying && (
+                                                        <div className="flex flex-wrap items-center gap-2">
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => handleVerifyItemDonation(task)}
+                                                                disabled={isUpdating || !evidenceImage}
+                                                                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#166534] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#14532D] disabled:cursor-not-allowed disabled:opacity-50"
+                                                            >
+                                                                <CheckCircle2 size={16} />
+                                                                {isUpdating ? "Accepting..." : "Accept"}
+                                                            </button>
+
+                                                            <button
+                                                                type="button"
+                                                                disabled
+                                                                className="inline-flex cursor-not-allowed items-center justify-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm font-semibold text-amber-700 opacity-60"
+                                                            >
+                                                                <Ban size={16} />
+                                                                Damaged
+                                                            </button>
+
+                                                            <button
+                                                                type="button"
+                                                                disabled
+                                                                className="inline-flex cursor-not-allowed items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-600 opacity-60"
+                                                            >
+                                                                <Ban size={16} />
+                                                                Reject
+                                                            </button>
+
+                                                            <button
+                                                                type="button"
+                                                                onClick={resetVerification}
+                                                                disabled={isUpdating}
+                                                                title="Cancel verification"
+                                                                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#DDE7D9] bg-white text-[#647568] transition hover:bg-[#F1F7ED] disabled:cursor-not-allowed disabled:opacity-50"
+                                                            >
+                                                                <X size={16} />
+                                                            </button>
+                                                        </div>
+                                                    )}
+
+                                                    <div className="flex flex-wrap items-center gap-2">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleViewDetails(donation)}
+                                                            className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#DDE7D9] bg-white px-4 py-2.5 text-sm font-semibold text-[#166534] transition hover:border-[#166534] hover:bg-[#F1F7ED]"
+                                                        >
+                                                            <Eye size={16} />
+                                                            View Details
+                                                        </button>
+
+                                                        {!task.is_received ? (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => handleMarkReceived(task)}
+                                                                disabled={updatingTaskId !== null}
+                                                                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#166534] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#14532D] disabled:cursor-not-allowed disabled:opacity-50"
+                                                            >
+                                                                <CheckCircle2 size={16} />
+                                                                {isUpdating ? "Updating..." : "Mark Received"}
+                                                            </button>
+                                                        ) : !isVerifying ? (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => handleOpenVerification(task.id)}
+                                                                disabled={updatingTaskId !== null}
+                                                                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#166534] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#14532D] disabled:cursor-not-allowed disabled:opacity-50"
+                                                            >
+                                                                <CheckCircle2 size={16} />
+                                                                Verify Donation
+                                                            </button>
+                                                        ) : null}
+                                                    </div>
+                                                </div>
                                             </div>
+
+                                            {isVerifying && evidenceImage && (
+                                                <p
+                                                    className="mt-2 text-right text-xs text-green-700"
+                                                    title={evidenceImage.name}
+                                                >
+                                                    Selected: {evidenceImage.name}
+                                                </p>
+                                            )}
                                         </div>
                                     </div>
                                 );
