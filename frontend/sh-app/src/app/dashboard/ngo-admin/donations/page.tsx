@@ -523,6 +523,7 @@ export default function ReceivedDonationsPage() {
                                     className="w-full appearance-none rounded-xl border border-[#DDE7D9] bg-[#FFFCF6] py-2.5 pl-9 pr-4 text-sm text-[#183B2A] outline-none transition focus:border-[#29904C] focus:ring-2 focus:ring-[#29904C]/10"
                                 >
                                     <option value="ALL">All Statuses</option>
+                                    <option value="APPROVED">Approved</option>
                                     <option value="SUBMITTED">Submitted</option>
                                     <option value="RECEIVED">Received</option>
                                     <option value="REJECTED">Rejected</option>
