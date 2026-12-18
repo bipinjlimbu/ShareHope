@@ -163,4 +163,14 @@ export interface AssignStaffResponse {
     message: string;
 }
 
+export interface NGOStaffAssignment {
+    id: number;
+    ngo_staff: User;
+    donation: Donation;
+    is_received: boolean;
+    assigned_at: string;
+}
+
+export type NGOStaffAssignmentList = NGOStaffAssignment[];
+
 export type DonationListResponse = Donation[];
