@@ -1,13 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
 
 import type {
     NGOStaffAssignment,
     Donation,
     DonationItemList,
-    MarkItemDonationReceivedResponse,
 } from "@/types/donation";
 
 import {
@@ -53,8 +51,6 @@ function ReceiptBadge({ isReceived }: { isReceived: boolean }) {
 }
 
 export default function StaffTasksPage() {
-    const router = useRouter();
-
     const [tasks, setTasks] = useState<NGOStaffAssignment[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
@@ -183,8 +179,6 @@ export default function StaffTasksPage() {
                         : record
                 )
             );
-
-            router.push("/dashboard/ngo-staff/verifications");
         } catch (error: unknown) {
             setActionError(
                 error instanceof Error
@@ -538,26 +532,29 @@ export default function StaffTasksPage() {
                                                     View Details
                                                 </button>
 
-                                                <button
-                                                    type="button"
-                                                    onClick={() => handleMarkReceived(task)}
-                                                    disabled={
-                                                        task.is_received ||
-                                                        updatingTaskId !== null ||
-                                                        donation.donation_type !== "ITEM"
-                                                    }
-                                                    className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white transition ${task.is_received
-                                                        ? "cursor-not-allowed bg-[#166534] opacity-60"
-                                                        : "bg-[#166534] hover:bg-[#14532D] disabled:cursor-not-allowed disabled:opacity-50"
-                                                        }`}
-                                                >
-                                                    <CheckCircle2 size={16} />
-                                                    {isUpdating
-                                                        ? "Updating..."
-                                                        : task.is_received
-                                                            ? "Received"
-                                                            : "Mark Received"}
-                                                </button>
+                                                {task.is_received ? (
+                                                    <button
+                                                        type="button"
+                                                        disabled
+                                                        className="inline-flex cursor-not-allowed items-center justify-center gap-2 rounded-xl bg-[#166534] px-4 py-2.5 text-sm font-semibold text-white opacity-50"
+                                                    >
+                                                        <CheckCircle2 size={16} />
+                                                        Verify Donation
+                                                    </button>
+                                                ) : (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleMarkReceived(task)}
+                                                        disabled={
+                                                            updatingTaskId !== null ||
+                                                            donation.donation_type !== "ITEM"
+                                                        }
+                                                        className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#166534] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#14532D] disabled:cursor-not-allowed disabled:opacity-50"
+                                                    >
+                                                        <CheckCircle2 size={16} />
+                                                        {isUpdating ? "Updating..." : "Mark Received"}
+                                                    </button>
+                                                )}
                                             </div>
                                         </div>
                                     </div>
