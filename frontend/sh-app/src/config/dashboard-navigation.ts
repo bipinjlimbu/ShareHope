@@ -42,6 +42,7 @@ export const dashboardNavigation: Record<
     NGO_STAFF: [
         { label: "Overview", href: "/dashboard/ngo-staff", icon: "layout-dashboard" },
         { label: "Assigned Tasks", href: "/dashboard/ngo-staff/tasks", icon: "clipboard-list" },
+        { label: "Donation Verifications", href: "/dashboard/ngo-staff/verifications", icon: "shield-check" },
         { label: "Donation History", href: "/dashboard/ngo-staff/history", icon: "history" },
     ],
 };
