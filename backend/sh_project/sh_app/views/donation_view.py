@@ -466,7 +466,7 @@ def donation_item_detail_view(request, item_id):
         serializer = DonationItemSerializer(item)
         return Response(serializer.data, status=status.HTTP_200_OK)
     
-@api_view(['POST'])
+@api_view(['POST', 'PATCH'])
 @permission_classes([IsAuthenticated])
 def donation_verify_view(request, donation_id):
     try:
@@ -575,6 +575,23 @@ def donation_verify_view(request, donation_id):
             return Response({'message': 'Fund donation verified successfully.'}, status=status.HTTP_200_OK)
         else:
             return Response({'message': 'Item donation verified successfully.'}, status=status.HTTP_200_OK)
+        
+    if request.method == 'PATCH':
+        if donation.donation_type != Donation.DonationType.ITEM:
+            return Response({'error': 'PATCH method is only applicable for item donations.'}, status=status.HTTP_400_BAD_REQUEST)
+        
+        is_received = request.data.get('is_received') == True
+        
+        if is_received:
+            donation.status = Donation.Status.RECEIVED
+            donation.save()
+            
+            task = NGOStaffAssignment.objects.filter(donation=donation).first()
+            if task:
+                task.is_received = True
+                task.save()
+                
+            return Response({'message': 'Item donation marked as received.'}, status=status.HTTP_200_OK)
         
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
