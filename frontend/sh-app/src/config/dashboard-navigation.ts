@@ -14,7 +14,7 @@ export const dashboardNavigation: Record<
         { label: "Pending NGOs", href: "/dashboard/admin/pending-ngos", icon: "shield-check" },
         { label: "Campaigns", href: "/dashboard/admin/campaigns", icon: "hand-heart" },
         { label: "Pending Campaigns", href: "/dashboard/admin/pending-campaigns", icon: "shield-check" },
-        { label: "Donations", href: "/dashboard/admin/donations", icon: "wallet" },
+        { label: "Donation History", href: "/dashboard/admin/history", icon: "history" },
         { label: "Payments", href: "/dashboard/admin/payments", icon: "credit-card" },
         { label: "Testimonials", href: "/dashboard/admin/testimonials", icon: "chat" },
         { label: "Audit Logs", href: "/dashboard/admin/audit-logs", icon: "history" },
