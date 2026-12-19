@@ -12,7 +12,7 @@ import re
 @permission_classes([IsAuthenticated])
 def ngo_by_user_view(request):
     try:
-        ngo = NGO.objects.get(created_by=request.user)
+        ngo = NGO.objects.get(members__user=request.user)
     except NGO.DoesNotExist:
         return Response({'error': 'NGO not found for the user.'}, status=status.HTTP_404_NOT_FOUND)
     
@@ -21,6 +21,9 @@ def ngo_by_user_view(request):
         return Response(serializer.data, status=status.HTTP_200_OK)
     
     if request.method == 'DELETE':
+        if request.user != ngo.created_by:
+            return Response({'error': 'You are not authorized to delete this NGO.'}, status=status.HTTP_403_FORBIDDEN)
+        
         email = ngo.email
         ngo_name = ngo.name
         ngo_created_by = ngo.created_by.first_name
