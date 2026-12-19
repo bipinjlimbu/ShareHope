@@ -3,8 +3,9 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 
+import OverviewSkeleton from "@/components/skeleton/donor/OverviewSkeleton";
+
 import {
-    Activity,
     ArrowRight,
     CalendarDays,
     CheckCircle2,
@@ -184,29 +185,7 @@ export default function DonorDashboardPage() {
     }, []);
 
     if (isLoading) {
-        return (
-            <main className="min-h-screen w-full bg-[#FFFCF6] px-4 py-6">
-                <div className="mx-auto w-full max-w-[1600px] animate-pulse space-y-6">
-                    <div className="h-40 rounded-2xl border border-[#E5EDE3] bg-white" />
-
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 2xl:grid-cols-4">
-                        {Array.from({ length: 4 }).map((_, index) => (
-                            <div
-                                key={index}
-                                className="h-36 rounded-2xl border border-[#E5EDE3] bg-white"
-                            />
-                        ))}
-                    </div>
-
-                    <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
-                        <div className="h-80 rounded-2xl border border-[#E5EDE3] bg-white xl:col-span-2" />
-                        <div className="h-80 rounded-2xl border border-[#E5EDE3] bg-white" />
-                    </div>
-
-                    <div className="h-96 rounded-2xl border border-[#E5EDE3] bg-white" />
-                </div>
-            </main>
-        );
+        return <OverviewSkeleton />;
     }
 
     const approvedDonations = demoDonations.filter(
