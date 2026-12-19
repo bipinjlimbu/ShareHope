@@ -1,5 +1,5 @@
-import ItemDeliveryTrackingPageSkeleton from "@/components/skeleton/ngo-admin/StaffAssignmentSkeleton";
+import NGOStaffAssignmentSkeleton from "@/components/skeleton/ngo-admin/NGOStaffAssignmentSkeleton";
 
 export default function ItemDeliveriesLoading() {
-    return <ItemDeliveryTrackingPageSkeleton />;
+    return <NGOStaffAssignmentSkeleton />;
 }

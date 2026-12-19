@@ -1,4 +1,4 @@
-export default function StaffAssignmentSkeleton() {
+export default function NGOStaffAssignmentSkeleton() {
     return (
         <main className="min-h-screen w-full bg-[#FFFCF6] px-1.5 py-3 sm:px-2.5 sm:py-4 lg:px-3 xl:px-4 2xl:px-5">
             <div className="mx-auto w-full max-w-[1600px]">

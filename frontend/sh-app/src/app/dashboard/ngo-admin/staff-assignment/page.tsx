@@ -29,7 +29,7 @@ import { getProfile } from "@/services/profileService";
 
 import DonationDetailsModal from "@/components/dashboard/DonationDetailsModal";
 import NGOStaffAssignmentUsersListModal from "@/components/ngo-admin/NGOStaffAssignmentUsersListModal";
-import StaffAssignmentSkeleton from "@/components/skeleton/ngo-admin/StaffAssignmentSkeleton";
+import NGOStaffAssignmentSkeleton from "@/components/skeleton/ngo-admin/NGOStaffAssignmentSkeleton";
 
 interface ItemDelivery {
     id: number;
@@ -251,7 +251,7 @@ export default function ItemDeliveriesPage() {
     }, [deliveries, searchQuery, conditionFilter]);
 
     if (loading) {
-        return <StaffAssignmentSkeleton />;
+        return <NGOStaffAssignmentSkeleton />;
     }
 
     return (
