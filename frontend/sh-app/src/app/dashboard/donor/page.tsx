@@ -302,7 +302,7 @@ export default function DonorDashboardPage() {
                         </div>
 
                         <Link
-                            href="/dashboard/donor/campaigns"
+                            href="/campaigns"
                             className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#166534] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#14532D]"
                         >
                             <Heart size={17} />
