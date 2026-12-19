@@ -28,7 +28,7 @@ import { getNGOByUser } from "@/services/ngoService";
 import { getProfile } from "@/services/profileService";
 
 import DonationDetailsModal from "@/components/dashboard/DonationDetailsModal";
-import StaffAssignmentUsersListModal from "@/components/ngo-admin/StaffAssignmentUsersListModal";
+import NGOStaffAssignmentUsersListModal from "@/components/ngo-admin/NGOStaffAssignmentUsersListModal";
 import StaffAssignmentSkeleton from "@/components/skeleton/ngo-admin/StaffAssignmentSkeleton";
 
 interface ItemDelivery {
@@ -606,7 +606,7 @@ export default function ItemDeliveriesPage() {
             )}
 
             {assignmentDonation && (
-                <StaffAssignmentUsersListModal
+                <NGOStaffAssignmentUsersListModal
                     donationId={assignmentDonation.id}
                     referenceNumber={assignmentDonation.reference_number}
                     onAssigned={() => {
