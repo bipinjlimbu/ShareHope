@@ -19,7 +19,7 @@ import type {
     DonationPaymentRecordList,
 } from "@/types/donation";
 
-import DonationHistorySkeleton from "@/components/skeleton/ngo-admin/DonationHistorySkeleton";
+import DonationHistorySkeleton from "@/components/skeleton/dashboard/DonationHistorySkeleton";
 import DonationDetailsModal from "@/components/dashboard/DonationDetailsModal";
 
 interface DonationHistoryProps {

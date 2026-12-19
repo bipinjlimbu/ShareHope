@@ -1,4 +1,4 @@
-import DonationHistorySkeleton from "@/components/skeleton/ngo-admin/DonationHistorySkeleton";
+import DonationHistorySkeleton from "@/components/skeleton/dashboard/DonationHistorySkeleton";
 
 export default function DonationHistoryLoading() {
     return <DonationHistorySkeleton />;
