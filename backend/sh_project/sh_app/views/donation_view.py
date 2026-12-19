@@ -32,6 +32,7 @@ else:
 
 def redirect_to_donation_result(payment_status, reference_number=None):
     parameters = {'status': payment_status}
+
     if reference_number:
         parameters['reference'] = str(reference_number)
 
@@ -55,8 +56,15 @@ def verify_esewa_signature(data):
         data_to_sign.encode('utf-8'),
         hashlib.sha256
     ).digest()
+
     generated_signature = base64.b64encode(generated_signature).decode('utf-8')
     return hmac.compare_digest(generated_signature, received_signature)
+
+def normalize_esewa_amount(value):
+    try:
+        return Decimal(str(value).replace(',', '')).quantize(Decimal('0.01'))
+    except (InvalidOperation, TypeError, ValueError):
+        return None
 
 def get_esewa_payment_status(payment):
     parameters = urlencode({
@@ -90,10 +98,9 @@ def process_fund_payment(payment, transaction_code=None):
     if verification.get('product_code') != ESEWA_PRODUCT_CODE:
         return 'INVALID'
 
-    try:
-        if Decimal(str(verification.get('total_amount'))) != payment.amount:
-            return 'INVALID'
-    except (InvalidOperation, TypeError, ValueError):
+    verified_amount = normalize_esewa_amount(verification.get('total_amount'))
+
+    if verified_amount is None or verified_amount != payment.amount:
         return 'INVALID'
 
     if verification.get('status') == 'COMPLETE':
@@ -105,7 +112,7 @@ def process_fund_payment(payment, transaction_code=None):
         donation = payment.donation
         donation.status = Donation.Status.RECEIVED
         donation.save()
-        
+
         campaign = donation.campaign
 
         message = f'Thank you for your donation to {campaign.title}. Your payment of {payment.amount} {payment.currency} was successful. Your reference number is {donation.reference_number}.'
@@ -325,10 +332,10 @@ def donation_detail_view(request, pk):
     if request.method == 'DELETE':
         if donation.status != Donation.Status.CANCELLED and donation.status != Donation.Status.REJECTED:
             return Response({'error': 'Only cancelled or rejected donations can be deleted.'}, status=status.HTTP_400_BAD_REQUEST)
-        
+
         if request.user.is_authenticated and request.user != donation.campaign.ngo.members.filter(is_admin=True).first().user:
             return Response({'error': 'You do not have permission to delete this donation.'}, status=status.HTTP_403_FORBIDDEN)
-        
+
         if donation.donation_type == Donation.DonationType.FUND:
             payments = Payment.objects.filter(donation=donation)
             for payment in payments:
@@ -337,7 +344,7 @@ def donation_detail_view(request, pk):
             items = DonationItem.objects.filter(donation=donation)
             for item in items:
                 item.delete()
-                
+
         donation.delete()
         return Response({'message': 'Donation deleted successfully.'}, status=status.HTTP_200_OK)
 
@@ -375,10 +382,9 @@ def donation_payment_success_view(request):
     if callback_data.get('product_code') != ESEWA_PRODUCT_CODE:
         return redirect_to_donation_result('FAILED', payment.donation.reference_number)
 
-    try:
-        if Decimal(str(callback_data.get('total_amount'))) != payment.amount:
-            return redirect_to_donation_result('FAILED', payment.donation.reference_number)
-    except (InvalidOperation, TypeError, ValueError):
+    callback_amount = normalize_esewa_amount(callback_data.get('total_amount'))
+
+    if callback_amount is None or callback_amount != payment.amount:
         return redirect_to_donation_result('FAILED', payment.donation.reference_number)
 
     result = process_fund_payment(payment, callback_data.get('transaction_code'))
