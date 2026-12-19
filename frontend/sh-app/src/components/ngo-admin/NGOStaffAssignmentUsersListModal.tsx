@@ -15,7 +15,7 @@ import type { User } from "@/types/user";
 import { getNGOStaff } from "@/services/ngoService";
 import { assignStaff } from "@/services/donationService";
 
-import StaffAssignmentUsersListModalSkeleton from "@/components/skeleton/ngo-admin/StaffAssignmentUsersListModalSkeleton";
+import NGOStaffAssignmentUsersListModalSkeleton from "@/components/skeleton/ngo-admin/NGOStaffAssignmentUsersListModalSkeleton";
 
 interface StaffAssignmentUsersListModalProps {
     donationId: number;
@@ -164,7 +164,7 @@ export default function NGOStaffAssignmentUsersListModal({
 
                 <div className="min-h-0 flex-1 overflow-y-auto p-5 sm:p-6">
                     {loading ? (
-                        <StaffAssignmentUsersListModalSkeleton />
+                        <NGOStaffAssignmentUsersListModalSkeleton />
                     ) : error ? (
                         <div className="py-12 text-center">
                             <p className="text-sm text-red-600">{error}</p>

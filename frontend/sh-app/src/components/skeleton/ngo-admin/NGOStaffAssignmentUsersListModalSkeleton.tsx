@@ -1,4 +1,4 @@
-export default function StaffAssignmentUsersListModalSkeleton() {
+export default function NGOStaffAssignmentUsersListModalSkeleton() {
     return (
         <div className="space-y-3 animate-pulse">
             {Array.from({ length: 5 }).map((_, index) => (
