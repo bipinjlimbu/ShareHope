@@ -884,7 +884,7 @@ export default function ReceivedDonationsPage() {
                                                             ) : (
                                                                 <button
                                                                     type="button"
-                                                                    onClick={() => router.push("/dashboard/ngo-admin/item-deliveries")}
+                                                                    onClick={() => router.push("/dashboard/ngo-admin/staff-assignment")}
                                                                     className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#166534] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#14532D]"
                                                                 >
                                                                     <UserRoundPlus size={16} />
