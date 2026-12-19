@@ -258,6 +258,9 @@ export default function DonationHistory({
                                                     </div>
                                                 ) : (
                                                     <div className="space-y-1">
+                                                        <p className="text-sm font-semibold text-[#166534]">
+                                                            Item Donation
+                                                        </p>
                                                         {donation.items?.map((item) => (
                                                             <p
                                                                 key={item.id}
