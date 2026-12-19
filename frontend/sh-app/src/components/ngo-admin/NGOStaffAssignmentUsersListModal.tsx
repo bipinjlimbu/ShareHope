@@ -1,10 +1,18 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Search, UserRound, X, LoaderCircle, CheckCircle2 } from "lucide-react";
+
+import {
+    Search,
+    UserRound,
+    X,
+    LoaderCircle,
+    CheckCircle2,
+} from "lucide-react";
 
 import type { User } from "@/types/user";
-import { getUsers } from "@/services/userService";
+
+import { getNGOStaff } from "@/services/ngoService";
 import { assignStaff } from "@/services/donationService";
 
 import StaffAssignmentUsersListModalSkeleton from "@/components/skeleton/ngo-admin/StaffAssignmentUsersListModalSkeleton";
@@ -16,7 +24,7 @@ interface StaffAssignmentUsersListModalProps {
     onClose: () => void;
 }
 
-export default function StaffAssignmentUsersListModal({
+export default function NGOStaffAssignmentUsersListModal({
     donationId,
     referenceNumber,
     onAssigned,
@@ -40,10 +48,18 @@ export default function StaffAssignmentUsersListModal({
                 setLoading(true);
                 setError("");
 
-                const data = await getUsers();
+                const data = await getNGOStaff();
 
                 if (isMounted) {
-                    setUsers(data.filter((user) => user.role === "NGO_STAFF"));
+                    setUsers(
+                        data
+                            .filter(
+                                (membership) =>
+                                    membership.is_active &&
+                                    membership.user.role === "NGO_STAFF"
+                            )
+                            .map((membership) => membership.user)
+                    );
                 }
             } catch {
                 if (isMounted) {
@@ -167,7 +183,7 @@ export default function StaffAssignmentUsersListModal({
 
                             <p className="mt-2 text-sm text-[#647568]">
                                 {users.length === 0
-                                    ? "There are currently no NGO staff accounts available."
+                                    ? "There are currently no active NGO staff accounts available."
                                     : "Try searching with a different name or username."}
                             </p>
                         </div>
