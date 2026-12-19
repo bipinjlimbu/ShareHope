@@ -1,7 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
-
+import { useState } from "react";
 import {
     CalendarDays,
     CheckCircle2,
@@ -27,8 +26,6 @@ interface DonationHistoryProps {
     donations: Donation[];
     loading?: boolean;
     error?: string;
-    title?: string;
-    description?: string;
 }
 
 function StatusBadge({ status }: { status: string }) {
@@ -41,16 +38,12 @@ function StatusBadge({ status }: { status: string }) {
     };
 
     return (
-        <span
-            className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-semibold ${styles[status] || "border-gray-200 bg-gray-50 text-gray-600"
-                }`}
-        >
+        <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-semibold ${styles[status]}`}>
             {status === "APPROVED" || status === "VERIFIED" ? (
                 <CheckCircle2 size={13} />
             ) : (
                 <XCircle size={13} />
             )}
-
             {labels[status] || status}
         </span>
     );
@@ -60,12 +53,8 @@ export default function DonationHistory({
     donations,
     loading = false,
     error = "",
-    title = "Donation History",
-    description = "Review approved fund donations and verified item donations.",
 }: DonationHistoryProps) {
-    const [searchTerm, setSearchTerm] = useState("");
-    const [selectedDonation, setSelectedDonation] =
-        useState<Donation | null>(null);
+    const [selectedDonation, setSelectedDonation] = useState<Donation | null>(null);
 
     const approvedDonations = donations.filter(
         (donation) => donation.status === "APPROVED"
@@ -78,34 +67,6 @@ export default function DonationHistory({
     const itemDonations = donations.filter(
         (donation) => donation.donation_type === "ITEM"
     );
-
-    const filteredDonations = useMemo(() => {
-        const search = searchTerm.trim().toLowerCase();
-
-        if (!search) {
-            return donations;
-        }
-
-        return donations.filter((donation) => {
-            const itemNames = (donation.items || [])
-                .map((item) => item.item_name)
-                .join(" ");
-
-            const searchableValues = [
-                donation.reference_number,
-                donation.donor_name,
-                donation.donor_email,
-                donation.campaign?.title,
-                donation.donation_type,
-                donation.status,
-                itemNames,
-            ];
-
-            return searchableValues.some((value) =>
-                value?.toLowerCase().includes(search)
-            );
-        });
-    }, [donations, searchTerm]);
 
     const formatDate = (date: string) =>
         new Date(date).toLocaleDateString("en-NP", {
@@ -125,11 +86,11 @@ export default function DonationHistory({
                     <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
                         <div className="min-w-0">
                             <h1 className="text-3xl font-bold tracking-tight text-[#183B2A] sm:text-4xl">
-                                {title}
+                                Donation History
                             </h1>
 
                             <p className="mt-2 text-sm text-[#647568] sm:text-base">
-                                {description}
+                                Review approved fund donations and verified item donations.
                             </p>
                         </div>
 
@@ -142,7 +103,6 @@ export default function DonationHistory({
                                 <p className="text-xl font-bold leading-6 text-[#183B2A]">
                                     {donations.length.toLocaleString("en-NP")}
                                 </p>
-
                                 <p className="mt-0.5 whitespace-nowrap text-xs text-[#647568]">
                                     Total donations
                                 </p>
@@ -153,26 +113,10 @@ export default function DonationHistory({
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     {[
-                        {
-                            label: "Total Completed Records",
-                            value: donations.length,
-                            icon: History,
-                        },
-                        {
-                            label: "Approved Donations",
-                            value: approvedDonations.length,
-                            icon: CheckCircle2,
-                        },
-                        {
-                            label: "Fund Donations",
-                            value: fundDonations.length,
-                            icon: Wallet,
-                        },
-                        {
-                            label: "Item Donations",
-                            value: itemDonations.length,
-                            icon: Package,
-                        },
+                        { label: "Total Completed Records", value: donations.length, icon: History },
+                        { label: "Approved Donations", value: approvedDonations.length, icon: CheckCircle2 },
+                        { label: "Fund Donations", value: fundDonations.length, icon: Wallet },
+                        { label: "Item Donations", value: itemDonations.length, icon: Package },
                     ].map((item) => (
                         <div
                             key={item.label}
@@ -203,7 +147,7 @@ export default function DonationHistory({
                             </h2>
 
                             <p className="mt-1 text-sm text-[#829184]">
-                                Only approved fund and verified item donations are displayed here.
+                                Only approved fund and verified item donations are displayed here
                             </p>
                         </div>
 
@@ -215,8 +159,6 @@ export default function DonationHistory({
 
                             <input
                                 type="text"
-                                value={searchTerm}
-                                onChange={(e) => setSearchTerm(e.target.value)}
                                 placeholder="Search history..."
                                 className="w-full rounded-xl border border-[#DDE7D9] bg-[#FFFCF6] py-2.5 pl-10 pr-4 text-sm text-[#183B2A] outline-none transition placeholder:text-[#829184] focus:border-[#29904C] focus:ring-2 focus:ring-[#29904C]/10"
                             />
@@ -230,31 +172,24 @@ export default function DonationHistory({
                                     <th className="px-4 py-4 text-xs font-semibold uppercase tracking-wide text-[#526B56]">
                                         Donation ID
                                     </th>
-
                                     <th className="px-4 py-4 text-xs font-semibold uppercase tracking-wide text-[#526B56]">
                                         Donor
                                     </th>
-
                                     <th className="px-4 py-4 text-xs font-semibold uppercase tracking-wide text-[#526B56]">
                                         Campaign
                                     </th>
-
                                     <th className="px-4 py-4 text-xs font-semibold uppercase tracking-wide text-[#526B56]">
                                         Type
                                     </th>
-
                                     <th className="px-4 py-4 text-xs font-semibold uppercase tracking-wide text-[#526B56]">
                                         Donation Details
                                     </th>
-
                                     <th className="px-4 py-4 text-xs font-semibold uppercase tracking-wide text-[#526B56]">
                                         Status
                                     </th>
-
                                     <th className="px-4 py-4 text-xs font-semibold uppercase tracking-wide text-[#526B56]">
                                         Date
                                     </th>
-
                                     <th className="px-4 py-4 text-xs font-semibold uppercase tracking-wide text-[#526B56]">
                                         Action
                                     </th>
@@ -264,26 +199,18 @@ export default function DonationHistory({
                             <tbody className="divide-y divide-[#E8EDE4]">
                                 {error ? (
                                     <tr>
-                                        <td
-                                            colSpan={8}
-                                            className="px-4 py-10 text-center text-sm text-red-600"
-                                        >
+                                        <td colSpan={8} className="px-4 py-10 text-center text-sm text-red-600">
                                             {error}
                                         </td>
                                     </tr>
-                                ) : filteredDonations.length === 0 ? (
+                                ) : donations.length === 0 ? (
                                     <tr>
-                                        <td
-                                            colSpan={8}
-                                            className="px-4 py-10 text-center text-sm text-[#829184]"
-                                        >
-                                            {donations.length === 0
-                                                ? "No completed donation records found."
-                                                : "No donations match your search."}
+                                        <td colSpan={8} className="px-4 py-10 text-center text-sm text-[#829184]">
+                                            No completed donation records found.
                                         </td>
                                     </tr>
                                 ) : (
-                                    filteredDonations.map((donation) => (
+                                    donations.map((donation) => (
                                         <tr
                                             key={donation.id}
                                             className="transition hover:bg-[#FAFCF8]"
@@ -304,7 +231,7 @@ export default function DonationHistory({
 
                                             <td className="max-w-[200px] px-4 py-4">
                                                 <span className="text-sm font-medium leading-5 text-[#183B2A]">
-                                                    {donation.campaign?.title || "Untitled Campaign"}
+                                                    {donation.campaign.title}
                                                 </span>
                                             </td>
 
@@ -315,10 +242,7 @@ export default function DonationHistory({
                                                     ) : (
                                                         <Package size={14} />
                                                     )}
-
-                                                    {donation.donation_type === "FUND"
-                                                        ? "Fund"
-                                                        : "Item"}
+                                                    {donation.donation_type === "FUND" ? "Fund" : "Item"}
                                                 </span>
                                             </td>
 
@@ -328,7 +252,6 @@ export default function DonationHistory({
                                                         <p className="text-sm font-semibold text-[#166534]">
                                                             Fund Donation
                                                         </p>
-
                                                         <p className="mt-1 max-w-[200px] truncate text-xs text-[#829184]">
                                                             {donation.reference_number}
                                                         </p>
@@ -341,7 +264,6 @@ export default function DonationHistory({
                                                                 className="text-sm text-[#526B56]"
                                                             >
                                                                 {item.item_name}
-
                                                                 <span className="ml-1 text-xs text-[#829184]">
                                                                     ({item.quantity} {item.unit})
                                                                 </span>
@@ -357,11 +279,7 @@ export default function DonationHistory({
 
                                             <td className="px-4 py-4">
                                                 <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-sm text-[#647568]">
-                                                    <CalendarDays
-                                                        size={14}
-                                                        className="shrink-0 text-[#829184]"
-                                                    />
-
+                                                    <CalendarDays size={14} className="shrink-0 text-[#829184]" />
                                                     {formatDate(donation.created_at)}
                                                 </span>
                                             </td>
@@ -369,9 +287,7 @@ export default function DonationHistory({
                                             <td className="px-4 py-4">
                                                 <button
                                                     type="button"
-                                                    onClick={() =>
-                                                        setSelectedDonation(donation)
-                                                    }
+                                                    onClick={() => setSelectedDonation(donation)}
                                                     className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#166534] px-3.5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#14532D]"
                                                 >
                                                     <Eye size={15} />
@@ -387,10 +303,8 @@ export default function DonationHistory({
 
                     <div className="mt-4 flex flex-col gap-2 text-xs text-[#829184] sm:flex-row sm:items-center sm:justify-between">
                         <p>
-                            Showing {filteredDonations.length.toLocaleString("en-NP")} of{" "}
-                            {donations.length.toLocaleString("en-NP")} completed donation records.
+                            Showing {donations.length.toLocaleString("en-NP")} completed donation records.
                         </p>
-
                         <p>
                             Scroll horizontally to view all columns.
                         </p>
