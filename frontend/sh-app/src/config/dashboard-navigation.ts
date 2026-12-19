@@ -23,8 +23,7 @@ export const dashboardNavigation: Record<
 
     DONOR: [
         { label: "Overview", href: "/dashboard/donor", icon: "layout-dashboard" },
-        { label: "Explore Campaigns", href: "/dashboard/donor/campaigns", icon: "search" },
-        { label: "My Donations", href: "/dashboard/donor/donations", icon: "heart" },
+        { label: "My Pending Donations", href: "/dashboard/donor/donations", icon: "hand-heart" },
         { label: "Donation History", href: "/dashboard/donor/history", icon: "history" },
         { label: "Receipts", href: "/dashboard/donor/receipts", icon: "receipt" },
     ],
