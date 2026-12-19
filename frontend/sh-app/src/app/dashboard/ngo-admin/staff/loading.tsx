@@ -1,5 +1,5 @@
-import StaffManagementSkeleton from "@/components/skeleton/ngo-admin/StaffManagementSkeleton";
+import NGOStaffManagementSkeleton from "@/components/skeleton/ngo-admin/NGOStaffManagementSkeleton";
 
-export default function StaffManagementLoading() {
-    return <StaffManagementSkeleton />;
+export default function NGOStaffManagementLoading() {
+    return <NGOStaffManagementSkeleton />;
 }

@@ -22,7 +22,7 @@ import {
 } from "@/services/ngoService";
 import { NGOMembership, NGOStaffResponse } from "@/types/ngo";
 import { User } from "@/types/user";
-import StaffManagementSkeleton from "@/components/skeleton/ngo-admin/StaffManagementSkeleton";
+import NGOStaffManagementSkeleton from "@/components/skeleton/ngo-admin/NGOStaffManagementSkeleton";
 import NGOStaffDetailsModal from "@/components/ngo-admin/NGOStaffDetailsModal";
 import NGOStaffInvitationUsersListModal from "@/components/ngo-admin/NGOStaffInvitationUsersListModal";
 import RegisterNGOStaffForm from "@/components/form/RegisterNGOStaffForm";
@@ -421,7 +421,7 @@ export default function NGOStaffPage() {
     };
 
     if (isLoading) {
-        return <StaffManagementSkeleton />;
+        return <NGOStaffManagementSkeleton />;
     }
 
     return (
