@@ -209,13 +209,16 @@ class DonationItem(models.Model):
     class ItemCondition(models.TextChoices):
         NEW = "NEW", "New"
         USED = "USED", "Used"
-        
+
     donation = models.ForeignKey(Donation, on_delete=models.CASCADE, related_name="items")
     item_name = models.CharField(max_length=150)
     quantity = models.PositiveIntegerField(validators=[MinValueValidator(1)])
     unit = models.CharField(max_length=30, default="piece")
     condition = models.CharField(max_length=10, choices=ItemCondition.choices)
     description = models.TextField(blank=True)
+    pickup_address = models.CharField(max_length=255)
+    pickup_latitude = models.DecimalField(max_digits=9, decimal_places=6)
+    pickup_longitude = models.DecimalField(max_digits=9, decimal_places=6)
     is_assigned = models.BooleanField(default=False)
 
     def __str__(self):
