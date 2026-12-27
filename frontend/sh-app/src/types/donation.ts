@@ -37,6 +37,9 @@ export interface DonationItem {
     unit: string;
     condition: DonationItemCondition;
     description: string;
+    pickup_address: string;
+    pickup_latitude: number;
+    pickup_longitude: number;
     is_assigned: boolean;
 }
 
