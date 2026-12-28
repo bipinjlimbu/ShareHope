@@ -54,6 +54,9 @@ export interface ItemDonationCreatePayload {
     unit: string;
     condition: DonationItemCondition;
     description: string;
+    pickup_address: string;
+    pickup_latitude: number;
+    pickup_longitude: number;
 }
 
 export interface FundDonationCreatePayload {
