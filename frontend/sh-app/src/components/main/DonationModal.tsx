@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+
 import {
     X,
     Heart,
@@ -12,6 +13,8 @@ import {
 
 import { donate } from "@/services/donationService";
 import { useToast } from "@/components/toast/ToastProvider";
+import LocationPicker from "@/components/maps/LocationPicker";
+import type { MapLocation } from "@/components/maps/GoogleMap";
 import type {
     DonationCreateErrors,
     DonationPayment,
@@ -93,6 +96,9 @@ export default function DonationModal({
     const [condition, setCondition] = useState<"NEW" | "USED">("NEW");
     const [description, setDescription] = useState("");
 
+    const [pickupAddress, setPickupAddress] = useState("");
+    const [pickupLocation, setPickupLocation] = useState<MapLocation | null>(null);
+
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [apiError, setApiError] = useState("");
 
@@ -157,6 +163,14 @@ export default function DonationModal({
                 return;
             }
 
+            if (!pickupAddress.trim()) {
+                throw new Error("Please enter the pickup address.");
+            }
+
+            if (!pickupLocation) {
+                throw new Error("Please select a pickup location on the map.");
+            }
+
             const response = await donate({
                 campaign: campaignId,
                 donation_type: "ITEM",
@@ -166,6 +180,9 @@ export default function DonationModal({
                 unit,
                 condition,
                 description,
+                pickup_address: pickupAddress.trim(),
+                pickup_latitude: pickupLocation.lat,
+                pickup_longitude: pickupLocation.lng,
             });
 
             showToast(
@@ -433,6 +450,73 @@ export default function DonationModal({
                                         className="w-full resize-none rounded-xl border border-[#DCE8D8] bg-[#FFFCF6] px-4 py-3 text-sm text-[#183B2A] outline-none transition placeholder:text-gray-400 focus:border-[#166534] focus:ring-2 focus:ring-[#166534]/10"
                                     />
                                 </div>
+
+                                <div className="space-y-3">
+                                    <div>
+                                        <h3 className="text-sm font-bold text-[#183B2A]">
+                                            Item pickup location
+                                        </h3>
+                                        <p className="mt-1 text-xs leading-5 text-gray-500">
+                                            Enter the pickup address and select its exact
+                                            location on the map. NGO staff will use this
+                                            location to collect your item.
+                                        </p>
+                                    </div>
+
+                                    <div>
+                                        <label
+                                            htmlFor="pickupAddress"
+                                            className="mb-2 block text-sm font-bold text-[#183B2A]"
+                                        >
+                                            Pickup address
+                                        </label>
+
+                                        <textarea
+                                            id="pickupAddress"
+                                            rows={2}
+                                            value={pickupAddress}
+                                            onChange={(event) =>
+                                                setPickupAddress(event.target.value)
+                                            }
+                                            placeholder="Enter your complete pickup address..."
+                                            className="w-full resize-none rounded-xl border border-[#DCE8D8] bg-[#FFFCF6] px-4 py-3 text-sm text-[#183B2A] outline-none transition placeholder:text-gray-400 focus:border-[#166534] focus:ring-2 focus:ring-[#166534]/10"
+                                        />
+                                    </div>
+
+                                    <LocationPicker
+                                        initialLocation={{
+                                            lat: 27.7172,
+                                            lng: 85.3240,
+                                        }}
+                                        onLocationSelect={setPickupLocation}
+                                    />
+
+                                    {pickupLocation && (
+                                        <div className="rounded-xl border border-[#E5EBDD] bg-[#EDF6E9] px-4 py-3">
+                                            <p className="text-sm font-bold text-[#183B2A]">
+                                                Pickup coordinates selected
+                                            </p>
+                                            <div className="mt-2 grid grid-cols-2 gap-3">
+                                                <div>
+                                                    <p className="text-xs text-gray-500">
+                                                        Latitude
+                                                    </p>
+                                                    <p className="text-sm font-semibold text-[#166534]">
+                                                        {pickupLocation.lat.toFixed(6)}
+                                                    </p>
+                                                </div>
+                                                <div>
+                                                    <p className="text-xs text-gray-500">
+                                                        Longitude
+                                                    </p>
+                                                    <p className="text-sm font-semibold text-[#166534]">
+                                                        {pickupLocation.lng.toFixed(6)}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
                             </div>
                         )}
 
@@ -480,51 +564,61 @@ export default function DonationModal({
                         name="amount"
                         value={payment.amount}
                     />
+
                     <input
                         type="hidden"
                         name="tax_amount"
                         value={payment.tax_amount}
                     />
+
                     <input
                         type="hidden"
                         name="total_amount"
                         value={payment.total_amount}
                     />
+
                     <input
                         type="hidden"
                         name="transaction_uuid"
                         value={payment.transaction_uuid}
                     />
+
                     <input
                         type="hidden"
                         name="product_code"
                         value={payment.product_code}
                     />
+
                     <input
                         type="hidden"
                         name="product_service_charge"
                         value={payment.product_service_charge}
                     />
+
                     <input
                         type="hidden"
                         name="product_delivery_charge"
                         value={payment.product_delivery_charge}
                     />
+
                     <input
                         type="hidden"
                         name="success_url"
                         value={payment.success_url}
                     />
+
                     <input
                         type="hidden"
                         name="failure_url"
                         value={payment.failure_url}
                     />
+
                     <input
                         type="hidden"
                         name="signed_field_names"
                         value={payment.signed_field_names}
                     />
+
                     <input
                         type="hidden"
                         name="signature"
