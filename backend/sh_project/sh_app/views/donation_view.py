@@ -185,6 +185,19 @@ def donation_view(request):
         unit = request.data.get('unit')
         condition = request.data.get('condition')
         description = request.data.get('description')
+        pickup_address = request.data.get('pickup_address')
+        pickup_longitude = request.data.get('pickup_longitude')
+        pickup_latitude = request.data.get('pickup_latitude')
+        
+        if not pickup_address:
+            errors['pickup_address'] = 'Pickup address is required for item donations.'
+            
+        if not pickup_longitude or not isinstance(pickup_longitude, (float, int)):
+            errors['pickup_longitude'] = 'Valid pickup longitude is required for item donations.'
+            
+        if not pickup_latitude or not isinstance(pickup_latitude, (float, int)):
+            errors['pickup_latitude'] = 'Valid pickup latitude is required for item donations.'
+        
         if not item_name:
             errors['item_name'] = 'Item name is required for item donations.'
 
@@ -263,7 +276,10 @@ def donation_view(request):
             quantity=quantity,
             unit=unit,
             condition=condition,
-            description=description
+            description=description,
+            pickup_address=pickup_address,
+            pickup_longitude=pickup_longitude,  
+            pickup_latitude=pickup_latitude
         )
         donation_item.save()
 
