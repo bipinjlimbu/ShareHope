@@ -1,6 +1,10 @@
 "use client";
 
-import { APIProvider, Map as GoogleMapView } from "@vis.gl/react-google-maps";
+import {
+    APIProvider,
+    Map as GoogleMapView,
+    Marker,
+} from "@vis.gl/react-google-maps";
 
 export interface MapLocation {
     lat: number;
@@ -10,12 +14,14 @@ export interface MapLocation {
 interface GoogleMapProps {
     center?: MapLocation;
     zoom?: number;
+    selectedLocation?: MapLocation | null;
     onLocationSelect?: (location: MapLocation) => void;
 }
 
 export default function GoogleMap({
     center = { lat: 27.7172, lng: 85.3240 },
     zoom = 7,
+    selectedLocation = null,
     onLocationSelect,
 }: GoogleMapProps) {
     const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
@@ -32,8 +38,8 @@ export default function GoogleMap({
         <APIProvider apiKey={apiKey}>
             <div className="h-[400px] w-full overflow-hidden rounded-xl">
                 <GoogleMapView
-                    defaultCenter={center}
-                    defaultZoom={zoom}
+                    center={center}
+                    zoom={zoom}
                     gestureHandling="greedy"
                     disableDefaultUI={false}
                     mapTypeControl={true}
@@ -43,11 +49,18 @@ export default function GoogleMap({
                         const location = event.detail.latLng;
 
                         if (location && onLocationSelect) {
-                            onLocationSelect(location.toJSON());
+                            onLocationSelect({
+                                lat: location.lat,
+                                lng: location.lng,
+                            });
                         }
                     }}
                     style={{ width: "100%", height: "100%" }}
-                />
+                >
+                    {selectedLocation && (
+                        <Marker position={selectedLocation} />
+                    )}
+                </GoogleMapView>
             </div>
         </APIProvider>
     );
