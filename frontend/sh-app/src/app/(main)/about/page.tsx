@@ -1,4 +1,3 @@
-
 import Link from "next/link";
 import {
     ArrowDown,
@@ -6,7 +5,6 @@ import {
     ArrowUpRight,
     BadgeCheck,
     BookOpen,
-    CheckCircle2,
     HandHeart,
     HeartHandshake,
     Leaf,
