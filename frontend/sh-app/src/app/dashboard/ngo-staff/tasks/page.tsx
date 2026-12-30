@@ -17,6 +17,8 @@ import {
     markItemDonationDamaged,
 } from "@/services/donationService";
 
+import { useToast } from "@/components/toast/ToastProvider";
+
 import AssignedTasksSkeleton from "@/components/skeleton/ngo-staff/AssignedTasksSkeleton";
 import DonationDetailsModal from "@/components/dashboard/DonationDetailsModal";
 
@@ -57,13 +59,11 @@ function ReceiptBadge({ isReceived }: { isReceived: boolean }) {
 }
 
 export default function StaffTasksPage() {
+    const { showToast } = useToast();
     const evidenceInputRef = useRef<HTMLInputElement>(null);
 
     const [tasks, setTasks] = useState<NGOStaffAssignment[]>([]);
     const [loading, setLoading] = useState(true);
-    const [error, setError] = useState("");
-    const [actionError, setActionError] = useState("");
-    const [successMessage, setSuccessMessage] = useState("");
 
     const [updatingTaskId, setUpdatingTaskId] = useState<number | null>(null);
     const [verificationTaskId, setVerificationTaskId] = useState<number | null>(
@@ -90,7 +90,6 @@ export default function StaffTasksPage() {
         async function fetchTasks() {
             try {
                 setLoading(true);
-                setError("");
 
                 const data = await getAssignedTasks();
 
@@ -99,10 +98,11 @@ export default function StaffTasksPage() {
                 }
             } catch (error: unknown) {
                 if (isMounted) {
-                    setError(
+                    showToast(
                         error instanceof Error
                             ? error.message
-                            : "Failed to load assigned tasks. Please try again."
+                            : "Failed to load assigned tasks. Please try again.",
+                        "error"
                     );
                 }
             } finally {
@@ -117,7 +117,7 @@ export default function StaffTasksPage() {
         return () => {
             isMounted = false;
         };
-    }, []);
+    }, [showToast]);
 
     const eligibleTasks = tasks.filter(
         (task) =>
@@ -182,7 +182,6 @@ export default function StaffTasksPage() {
         setVerificationTaskId(null);
         setVerificationNotes("");
         setEvidenceImage(null);
-        setActionError("");
 
         if (evidenceInputRef.current) {
             evidenceInputRef.current.value = "";
@@ -195,14 +194,12 @@ export default function StaffTasksPage() {
         }
 
         if (task.donation.donation_type !== "ITEM") {
-            setActionError("Only item donations can be marked as received.");
+            showToast("Only item donations can be marked as received.", "error");
             return;
         }
 
         try {
             setUpdatingTaskId(task.id);
-            setActionError("");
-            setSuccessMessage("");
 
             await markItemDonationReceived(task.donation.id, {
                 is_received: true,
@@ -216,12 +213,16 @@ export default function StaffTasksPage() {
                 )
             );
 
-            setSuccessMessage("Item donation marked as received successfully.");
+            showToast(
+                "Item donation marked as received successfully.",
+                "success"
+            );
         } catch (error: unknown) {
-            setActionError(
+            showToast(
                 error instanceof Error
                     ? error.message
-                    : "Failed to mark donation as received. Please try again."
+                    : "Failed to mark donation as received. Please try again.",
+                "error"
             );
         } finally {
             setUpdatingTaskId(null);
@@ -232,8 +233,6 @@ export default function StaffTasksPage() {
         setVerificationTaskId(taskId);
         setVerificationNotes("");
         setEvidenceImage(null);
-        setActionError("");
-        setSuccessMessage("");
 
         if (evidenceInputRef.current) {
             evidenceInputRef.current.value = "";
@@ -248,20 +247,19 @@ export default function StaffTasksPage() {
         if (!file) return;
 
         if (!file.type.startsWith("image/")) {
-            setActionError("Please select a valid image file.");
+            showToast("Please select a valid image file.", "error");
             event.target.value = "";
             setEvidenceImage(null);
             return;
         }
 
         if (file.size > 5 * 1024 * 1024) {
-            setActionError("Image size must not exceed 5 MB.");
+            showToast("Image size must not exceed 5 MB.", "error");
             event.target.value = "";
             setEvidenceImage(null);
             return;
         }
 
-        setActionError("");
         setEvidenceImage(file);
     }
 
@@ -271,14 +269,15 @@ export default function StaffTasksPage() {
         }
 
         if (!evidenceImage) {
-            setActionError("Please upload an evidence image before accepting.");
+            showToast(
+                "Please upload an evidence image before accepting.",
+                "error"
+            );
             return;
         }
 
         try {
             setUpdatingTaskId(task.id);
-            setActionError("");
-            setSuccessMessage("");
 
             await acceptItemDonation(task.donation.id, {
                 notes: verificationNotes.trim() || undefined,
@@ -290,12 +289,14 @@ export default function StaffTasksPage() {
             );
 
             resetVerification();
-            setSuccessMessage("Item donation verified successfully.");
+
+            showToast("Item donation verified successfully.", "success");
         } catch (error: unknown) {
-            setActionError(
+            showToast(
                 error instanceof Error
                     ? error.message
-                    : "Failed to verify item donation. Please try again."
+                    : "Failed to verify item donation. Please try again.",
+                "error"
             );
         } finally {
             setUpdatingTaskId(null);
@@ -309,8 +310,6 @@ export default function StaffTasksPage() {
 
         try {
             setUpdatingTaskId(task.id);
-            setActionError("");
-            setSuccessMessage("");
 
             await rejectItemDonation(task.donation.id, {
                 notes: verificationNotes.trim() || undefined,
@@ -322,12 +321,14 @@ export default function StaffTasksPage() {
             );
 
             resetVerification();
-            setSuccessMessage("Item donation rejected successfully.");
+
+            showToast("Item donation rejected successfully.", "success");
         } catch (error: unknown) {
-            setActionError(
+            showToast(
                 error instanceof Error
                     ? error.message
-                    : "Failed to reject item donation. Please try again."
+                    : "Failed to reject item donation. Please try again.",
+                "error"
             );
         } finally {
             setUpdatingTaskId(null);
@@ -342,16 +343,15 @@ export default function StaffTasksPage() {
         }
 
         if (!evidenceImage) {
-            setActionError(
-                "Please upload an evidence image before marking the donation as damaged."
+            showToast(
+                "Please upload an evidence image before marking the donation as damaged.",
+                "error"
             );
             return;
         }
 
         try {
             setUpdatingTaskId(task.id);
-            setActionError("");
-            setSuccessMessage("");
 
             await markItemDonationDamaged(task.donation.id, {
                 notes: verificationNotes.trim() || undefined,
@@ -363,12 +363,17 @@ export default function StaffTasksPage() {
             );
 
             resetVerification();
-            setSuccessMessage("Item donation marked as damaged successfully.");
+
+            showToast(
+                "Item donation marked as damaged successfully.",
+                "success"
+            );
         } catch (error: unknown) {
-            setActionError(
+            showToast(
                 error instanceof Error
                     ? error.message
-                    : "Failed to mark item donation as damaged. Please try again."
+                    : "Failed to mark item donation as damaged. Please try again.",
+                "error"
             );
         } finally {
             setUpdatingTaskId(null);
@@ -546,24 +551,8 @@ export default function StaffTasksPage() {
                         </div>
                     </div>
 
-                    {actionError && (
-                        <div className="mt-4 rounded-xl border border-red-100 bg-red-50 p-4 text-sm text-red-700">
-                            {actionError}
-                        </div>
-                    )}
-
-                    {successMessage && (
-                        <div className="mt-4 rounded-xl border border-green-100 bg-green-50 p-4 text-sm text-green-700">
-                            {successMessage}
-                        </div>
-                    )}
-
                     <div className="mt-5 space-y-4">
-                        {error ? (
-                            <div className="rounded-xl border border-red-100 bg-red-50 p-5 text-center text-sm text-red-700">
-                                {error}
-                            </div>
-                        ) : filteredTasks.length === 0 ? (
+                        {filteredTasks.length === 0 ? (
                             <div className="rounded-xl border border-dashed border-[#D5E3D0] bg-[#FAFCF8] p-10 text-center">
                                 <ClipboardList
                                     size={30}
