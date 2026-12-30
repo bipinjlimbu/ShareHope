@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+
 import { useRouter } from "next/navigation";
 
 import type {
@@ -41,6 +42,7 @@ import {
     X,
     ImagePlus,
     Ban,
+    MapPin,
 } from "lucide-react";
 
 function StatusBadge({ status }: { status: string }) {
@@ -649,6 +651,15 @@ export default function ReceivedDonationsPage() {
                                     </div>
                                 ) : (
                                     filteredDonations.map((donation) => {
+                                        const donatedItem =
+                                            donation.donation_type === "ITEM"
+                                                ? (
+                                                    donationItems[donation.id] ||
+                                                    donation.items ||
+                                                    []
+                                                )[0]
+                                                : undefined;
+
                                         const isAssigned =
                                             donation.donation_type === "ITEM" &&
                                             (
@@ -785,7 +796,6 @@ export default function ReceivedDonationsPage() {
                                                                         <p className="text-xs font-medium text-[#647568]">
                                                                             Donation Type
                                                                         </p>
-
                                                                         <p className="mt-1 text-2xl font-bold text-[#166534]">
                                                                             Fund Donation
                                                                         </p>
@@ -814,34 +824,25 @@ export default function ReceivedDonationsPage() {
                                                     ) : (
                                                         <div className="mt-5 rounded-xl border border-[#E5EDE3] bg-[#F4F8F0] p-4 sm:p-5">
                                                             <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-[#647568]">
-                                                                Donated Items
+                                                                Donated Item
                                                             </p>
 
-                                                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                                                {donationItems[donation.id]?.map((item) => (
-                                                                    <div
-                                                                        key={item.id}
-                                                                        className="flex items-center justify-between gap-3 rounded-xl border border-[#E5EDE3] bg-white p-3"
-                                                                    >
+                                                            {donatedItem ? (
+                                                                <div className="rounded-xl border border-[#E5EDE3] bg-white p-4">
+                                                                    <div className="flex items-start justify-between gap-3">
                                                                         <div>
-                                                                            <p className="text-sm font-semibold text-[#183B2A]">
-                                                                                {item.item_name}
+                                                                            <p className="text-base font-semibold text-[#183B2A]">
+                                                                                {donatedItem.item_name}
                                                                             </p>
 
-                                                                            <p className="mt-1 text-xs text-[#647568]">
-                                                                                {item.quantity} {item.unit}
+                                                                            <p className="mt-1 text-sm text-[#647568]">
+                                                                                Quantity: {donatedItem.quantity} {donatedItem.unit}
                                                                             </p>
-
-                                                                            {item.description && (
-                                                                                <p className="mt-1 text-xs text-[#829184]">
-                                                                                    {item.description}
-                                                                                </p>
-                                                                            )}
                                                                         </div>
 
                                                                         <div className="flex shrink-0 items-center gap-2">
                                                                             <span className="rounded-lg bg-[#F1F7ED] px-3 py-1.5 text-xs font-semibold text-[#166534]">
-                                                                                {item.condition}
+                                                                                {donatedItem.condition}
                                                                             </span>
 
                                                                             <Package
@@ -850,8 +851,42 @@ export default function ReceivedDonationsPage() {
                                                                             />
                                                                         </div>
                                                                     </div>
-                                                                ))}
-                                                            </div>
+
+                                                                    {donatedItem.description && (
+                                                                        <div className="mt-3 border-t border-[#E8EDE4] pt-3">
+                                                                            <p className="text-xs font-medium text-[#647568]">
+                                                                                Description
+                                                                            </p>
+
+                                                                            <p className="mt-1 text-sm leading-relaxed text-[#526B56]">
+                                                                                {donatedItem.description}
+                                                                            </p>
+                                                                        </div>
+                                                                    )}
+
+                                                                    <div className="mt-3 border-t border-[#E8EDE4] pt-3">
+                                                                        <div className="flex items-center gap-2">
+                                                                            <MapPin size={15} className="shrink-0 text-[#29904C]" />
+
+                                                                            <p className="text-xs font-semibold text-[#647568]">
+                                                                                Pickup Address
+                                                                            </p>
+                                                                        </div>
+
+                                                                        <p className="mt-1 text-sm leading-relaxed text-[#183B2A]">
+                                                                            {donatedItem.pickup_address || "Pickup address not provided"}
+                                                                        </p>
+                                                                    </div>
+                                                                </div>
+                                                            ) : (
+                                                                <div className="rounded-xl border border-dashed border-[#D5E3D0] bg-white p-6 text-center">
+                                                                    <Package size={24} className="mx-auto text-[#829184]" />
+
+                                                                    <p className="mt-2 text-sm font-medium text-[#526B56]">
+                                                                        No donated item details available
+                                                                    </p>
+                                                                </div>
+                                                            )}
                                                         </div>
                                                     )}
                                                 </div>
