@@ -25,7 +25,6 @@ import DonationDetailsModal from "@/components/dashboard/DonationDetailsModal";
 interface DonationHistoryProps {
     donations: Donation[];
     loading?: boolean;
-    error?: string;
 }
 
 function StatusBadge({ status }: { status: string }) {
@@ -52,7 +51,6 @@ function StatusBadge({ status }: { status: string }) {
 export default function DonationHistory({
     donations,
     loading = false,
-    error = "",
 }: DonationHistoryProps) {
     const [selectedDonation, setSelectedDonation] = useState<Donation | null>(null);
 
@@ -197,13 +195,7 @@ export default function DonationHistory({
                             </thead>
 
                             <tbody className="divide-y divide-[#E8EDE4]">
-                                {error ? (
-                                    <tr>
-                                        <td colSpan={8} className="px-4 py-10 text-center text-sm text-red-600">
-                                            {error}
-                                        </td>
-                                    </tr>
-                                ) : donations.length === 0 ? (
+                                {donations.length === 0 ? (
                                     <tr>
                                         <td colSpan={8} className="px-4 py-10 text-center text-sm text-[#829184]">
                                             No completed donation records found.
