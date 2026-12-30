@@ -421,6 +421,12 @@ def donation_payment_failure_view(request):
     if not payment:
         return redirect_to_donation_result('FAILED')
 
+    payment.status = Payment.Status.FAILED
+    payment.save()
+
+    payment.donation.status = Donation.Status.CANCELLED
+    payment.donation.save()
+
     result = process_fund_payment(payment)
     return redirect_to_donation_result(result, payment.donation.reference_number)
 
@@ -440,6 +446,14 @@ def donation_payment_view(request, donation_id):
 
         if not payments.exists():
             return Response({'error': 'Payment not found for this donation.'}, status=status.HTTP_404_NOT_FOUND)
+        
+        for payment in payments:
+            if payment.created_at < timezone.now() - timezone.timedelta(minutes=15) and payment.status == Payment.Status.PENDING:
+                payment.status = Payment.Status.FAILED
+                payment.save()
+                
+                payment.donation.status = Donation.Status.CANCELLED
+                payment.donation.save()
 
         serializer = PaymentSerializer(payments, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
