@@ -8,12 +8,14 @@ import { getDonations } from "@/services/donationService";
 import { getNGOByUser } from "@/services/ngoService";
 import { getProfile } from "@/services/profileService";
 
+import { useToast } from "@/components/toast/ToastProvider";
 import DonationHistory from "@/components/dashboard/DonationHistory";
 
 export default function DonationHistoryPage() {
+    const { showToast } = useToast();
+
     const [donations, setDonations] = useState<Donation[]>([]);
     const [loading, setLoading] = useState(true);
-    const [error, setError] = useState("");
 
     useEffect(() => {
         let isMounted = true;
@@ -21,7 +23,6 @@ export default function DonationHistoryPage() {
         const fetchDonations = async () => {
             try {
                 setLoading(true);
-                setError("");
 
                 const profile = await getProfile();
 
@@ -48,7 +49,10 @@ export default function DonationHistoryPage() {
                 }
             } catch {
                 if (isMounted) {
-                    setError("Failed to load donation history. Please try again.");
+                    showToast(
+                        "Failed to load donation history. Please try again.",
+                        "error"
+                    );
                 }
             } finally {
                 if (isMounted) {
@@ -62,15 +66,9 @@ export default function DonationHistoryPage() {
         return () => {
             isMounted = false;
         };
-    }, []);
+    }, [showToast]);
 
-    return (
-        <DonationHistory
-            donations={donations}
-            loading={loading}
-            error={error}
-        />
-    );
+    return <DonationHistory donations={donations} loading={loading} />;
 }
 
 function getCampaignNGOId(donation: Donation): number | null {
