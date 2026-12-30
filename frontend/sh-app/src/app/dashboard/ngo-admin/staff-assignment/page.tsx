@@ -30,6 +30,7 @@ import { getProfile } from "@/services/profileService";
 import DonationDetailsModal from "@/components/dashboard/DonationDetailsModal";
 import NGOStaffAssignmentUsersListModal from "@/components/ngo-admin/NGOStaffAssignmentUsersListModal";
 import NGOStaffAssignmentSkeleton from "@/components/skeleton/ngo-admin/NGOStaffAssignmentSkeleton";
+import { useToast } from "@/components/toast/ToastProvider";
 
 interface ItemDelivery {
     id: number;
@@ -115,9 +116,10 @@ function SummaryCard({
 }
 
 export default function ItemDeliveriesPage() {
+    const { showToast } = useToast();
+
     const [deliveries, setDeliveries] = useState<ItemDelivery[]>([]);
     const [loading, setLoading] = useState(true);
-    const [error, setError] = useState("");
 
     const [searchQuery, setSearchQuery] = useState("");
     const [conditionFilter, setConditionFilter] =
@@ -138,7 +140,6 @@ export default function ItemDeliveriesPage() {
         async function fetchItemDeliveries() {
             try {
                 setLoading(true);
-                setError("");
 
                 const profile = await getProfile();
 
@@ -191,10 +192,13 @@ export default function ItemDeliveriesPage() {
                 if (isMounted) {
                     setDeliveries(itemResults.flat());
                 }
-            } catch {
+            } catch (error) {
+                console.error("Failed to load staff assignments:", error);
+
                 if (isMounted) {
-                    setError(
-                        "Failed to load staff assignments. Please try again."
+                    showToast(
+                        "Failed to load staff assignments. Please try again.",
+                        "error"
                     );
                 }
             } finally {
@@ -209,7 +213,7 @@ export default function ItemDeliveriesPage() {
         return () => {
             isMounted = false;
         };
-    }, []);
+    }, [showToast]);
 
     const totalItems = deliveries.reduce(
         (total, delivery) => total + delivery.quantity,
@@ -397,17 +401,7 @@ export default function ItemDeliveriesPage() {
                         )}
                     </div>
 
-                    {error ? (
-                        <section className="rounded-2xl border border-dashed border-[#D5E3D0] bg-white px-6 py-16 text-center">
-                            <h3 className="text-lg font-bold text-[#183B2A]">
-                                Unable to load staff assignments
-                            </h3>
-
-                            <p className="mt-2 text-sm text-red-600">
-                                {error}
-                            </p>
-                        </section>
-                    ) : filteredDeliveries.length === 0 ? (
+                    {filteredDeliveries.length === 0 ? (
                         <section className="rounded-2xl border border-dashed border-[#D5E3D0] bg-white px-6 py-16 text-center">
                             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#E5F2E1] text-[#166534]">
                                 <Search size={25} />
