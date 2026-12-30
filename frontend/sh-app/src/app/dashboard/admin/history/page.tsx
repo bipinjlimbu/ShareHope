@@ -57,7 +57,6 @@ export default function DonationHistoryPage() {
         <DonationHistory
             donations={donations}
             loading={loading}
-            error=""
         />
     );
 }
