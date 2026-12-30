@@ -27,6 +27,7 @@ import NGOStaffDetailsModal from "@/components/ngo-admin/NGOStaffDetailsModal";
 import NGOStaffInvitationUsersListModal from "@/components/ngo-admin/NGOStaffInvitationUsersListModal";
 import RegisterNGOStaffForm from "@/components/form/RegisterNGOStaffForm";
 import ConfirmationModal from "@/components/common/ConfirmationModal";
+import { useToast } from "@/components/toast/ToastProvider";
 
 type StatusFilter = "ALL" | "ACTIVE" | "INACTIVE";
 
@@ -242,22 +243,24 @@ function StaffCard({
 }
 
 export default function NGOStaffPage() {
+    const { showToast } = useToast();
+
     const [staff, setStaff] = useState<NGOStaffResponse>([]);
     const [searchQuery, setSearchQuery] = useState("");
     const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
     const [isLoading, setIsLoading] = useState(true);
-    const [error, setError] = useState("");
-    const [actionError, setActionError] = useState("");
     const [selectedStaffId, setSelectedStaffId] = useState<number | null>(null);
     const [isRegisterFormOpen, setIsRegisterFormOpen] = useState(false);
-    const [isInvitationUsersModalOpen, setIsInvitationUsersModalOpen] = useState(false);
+    const [isInvitationUsersModalOpen, setIsInvitationUsersModalOpen] =
+        useState(false);
     const [updatingStaffId, setUpdatingStaffId] = useState<number | null>(null);
-    const [staffToRemove, setStaffToRemove] = useState<NGOMembership | null>(null);
+    const [staffToRemove, setStaffToRemove] = useState<NGOMembership | null>(
+        null
+    );
     const [isRemovingStaff, setIsRemovingStaff] = useState(false);
 
     const loadStaff = useCallback(async () => {
         setIsLoading(true);
-        setError("");
 
         try {
             const response = await getNGOStaff();
@@ -269,11 +272,15 @@ export default function NGOStaffPage() {
             );
         } catch (err) {
             console.error("Failed to load NGO staff:", err);
-            setError("Unable to load staff members. Please try again.");
+
+            showToast(
+                "Unable to load staff members. Please try again.",
+                "error"
+            );
         } finally {
             setIsLoading(false);
         }
-    }, []);
+    }, [showToast]);
 
     useEffect(() => {
         void loadStaff();
@@ -296,7 +303,6 @@ export default function NGOStaffPage() {
         const newStatus = !membership.is_active;
 
         setUpdatingStaffId(membership.id);
-        setActionError("");
 
         try {
             await updateNGOStaffStatus(membership.id, {
@@ -313,12 +319,19 @@ export default function NGOStaffPage() {
                         : member
                 )
             );
+
+            showToast(
+                `${getFullName(membership.user)} has been ${newStatus ? "activated" : "deactivated"
+                } successfully.`,
+                "success"
+            );
         } catch (err) {
             console.error("Failed to update NGO staff status:", err);
 
-            setActionError(
+            showToast(
                 `Unable to ${newStatus ? "activate" : "deactivate"
-                } ${getFullName(membership.user)}. Please try again.`
+                } ${getFullName(membership.user)}. Please try again.`,
+                "error"
             );
         } finally {
             setUpdatingStaffId(null);
@@ -334,7 +347,6 @@ export default function NGOStaffPage() {
             return;
         }
 
-        setActionError("");
         setStaffToRemove(membership);
     };
 
@@ -350,7 +362,6 @@ export default function NGOStaffPage() {
         const membership = staffToRemove;
 
         setIsRemovingStaff(true);
-        setActionError("");
 
         try {
             await removeNGOStaff(membership.id);
@@ -362,16 +373,22 @@ export default function NGOStaffPage() {
             );
 
             setStaffToRemove(null);
+
+            showToast(
+                `${getFullName(membership.user)} has been removed successfully.`,
+                "success"
+            );
         } catch (err) {
             console.error("Failed to remove NGO staff:", err);
 
-            setActionError(
+            setStaffToRemove(null);
+
+            showToast(
                 `Unable to remove ${getFullName(
                     membership.user
-                )}. Please try again.`
+                )}. Please try again.`,
+                "error"
             );
-
-            setStaffToRemove(null);
         } finally {
             setIsRemovingStaff(false);
         }
@@ -470,7 +487,9 @@ export default function NGOStaffPage() {
 
                                 <button
                                     type="button"
-                                    onClick={() => setIsInvitationUsersModalOpen(true)}
+                                    onClick={() =>
+                                        setIsInvitationUsersModalOpen(true)
+                                    }
                                     className="inline-flex min-h-[46px] items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-[#C9DFC4] bg-[#F5F9F2] px-5 py-3 text-sm font-semibold text-[#166534] transition hover:bg-[#E5F2E1] focus:outline-none focus:ring-4 focus:ring-[#35A45C]/20"
                                 >
                                     <Mail size={17} />
@@ -512,24 +531,6 @@ export default function NGOStaffPage() {
                             icon={Clock3}
                         />
                     </section>
-
-                    {actionError && (
-                        <div
-                            role="alert"
-                            className="mb-6 flex items-start justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3.5 text-sm text-red-700"
-                        >
-                            <p>{actionError}</p>
-
-                            <button
-                                type="button"
-                                onClick={() => setActionError("")}
-                                aria-label="Dismiss error"
-                                className="shrink-0 rounded-md p-1 text-red-500 transition hover:bg-red-100"
-                            >
-                                <X size={16} />
-                            </button>
-                        </div>
-                    )}
 
                     <section className="mb-7 rounded-2xl border border-[#E5EDE3] bg-white p-4 shadow-sm sm:p-5">
                         <div className="mb-4 flex items-center gap-2">
@@ -589,111 +590,82 @@ export default function NGOStaffPage() {
                         </div>
                     </section>
 
-                    {error ? (
-                        <section className="rounded-2xl border border-red-200 bg-red-50 p-6">
-                            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-                                <div>
-                                    <p className="font-semibold text-red-700">
-                                        Something went wrong
-                                    </p>
+                    <div className="mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+                        <div className="min-w-0">
+                            <h2 className="text-xl font-bold text-[#183B2A]">
+                                Staff Members
+                            </h2>
 
-                                    <p className="mt-1 text-sm text-red-600">
-                                        {error}
-                                    </p>
-                                </div>
+                            <p className="mt-1 text-sm text-[#647568]">
+                                Showing{" "}
+                                {filteredStaff.length.toLocaleString("en-NP")}{" "}
+                                of {staff.length.toLocaleString("en-NP")} staff
+                                members
+                            </p>
+                        </div>
 
+                        {hasFilters && (
+                            <button
+                                type="button"
+                                onClick={clearFilters}
+                                className="inline-flex items-center gap-2 self-start rounded-xl border border-[#DDE7D9] bg-white px-4 py-2.5 text-sm font-semibold text-[#526B56] transition hover:bg-[#F1F7ED] sm:self-auto"
+                            >
+                                <X size={15} />
+                                Clear filters
+                            </button>
+                        )}
+                    </div>
+
+                    {filteredStaff.length === 0 ? (
+                        <section className="rounded-2xl border border-dashed border-[#D5E3D0] bg-white px-6 py-16 text-center">
+                            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#E5F2E1] text-[#166534]">
+                                <Search size={25} />
+                            </div>
+
+                            <h3 className="mt-4 text-lg font-bold text-[#183B2A]">
+                                {staff.length === 0
+                                    ? "No Staff Members Yet"
+                                    : "No matching staff members"}
+                            </h3>
+
+                            <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-[#647568]">
+                                {staff.length === 0
+                                    ? "Your non-admin NGO staff members will appear here once they have been added to your organization."
+                                    : "No staff records match your current search or filters. Try a different search term or adjust your filters."}
+                            </p>
+
+                            {hasFilters && (
                                 <button
                                     type="button"
-                                    onClick={() => void loadStaff()}
-                                    disabled={isLoading}
-                                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+                                    onClick={clearFilters}
+                                    className="mt-5 rounded-xl bg-[#166534] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#124D29]"
                                 >
-                                    <RefreshCw size={16} />
-                                    Try Again
+                                    Reset filters
                                 </button>
-                            </div>
+                            )}
                         </section>
                     ) : (
-                        <>
-                            <div className="mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
-                                <div className="min-w-0">
-                                    <h2 className="text-xl font-bold text-[#183B2A]">
-                                        Staff Members
-                                    </h2>
-
-                                    <p className="mt-1 text-sm text-[#647568]">
-                                        Showing{" "}
-                                        {filteredStaff.length.toLocaleString("en-NP")}{" "}
-                                        of{" "}
-                                        {staff.length.toLocaleString("en-NP")}{" "}
-                                        staff members
-                                    </p>
-                                </div>
-
-                                {hasFilters && (
-                                    <button
-                                        type="button"
-                                        onClick={clearFilters}
-                                        className="inline-flex items-center gap-2 self-start rounded-xl border border-[#DDE7D9] bg-white px-4 py-2.5 text-sm font-semibold text-[#526B56] transition hover:bg-[#F1F7ED] sm:self-auto"
-                                    >
-                                        <X size={15} />
-                                        Clear filters
-                                    </button>
-                                )}
-                            </div>
-
-                            {filteredStaff.length === 0 ? (
-                                <section className="rounded-2xl border border-dashed border-[#D5E3D0] bg-white px-6 py-16 text-center">
-                                    <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#E5F2E1] text-[#166534]">
-                                        <Search size={25} />
-                                    </div>
-
-                                    <h3 className="mt-4 text-lg font-bold text-[#183B2A]">
-                                        {staff.length === 0
-                                            ? "No Staff Members Yet"
-                                            : "No matching staff members"}
-                                    </h3>
-
-                                    <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-[#647568]">
-                                        {staff.length === 0
-                                            ? "Your non-admin NGO staff members will appear here once they have been added to your organization."
-                                            : "No staff records match your current search or filters. Try a different search term or adjust your filters."}
-                                    </p>
-
-                                    {hasFilters && (
-                                        <button
-                                            type="button"
-                                            onClick={clearFilters}
-                                            className="mt-5 rounded-xl bg-[#166534] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#124D29]"
-                                        >
-                                            Reset filters
-                                        </button>
-                                    )}
-                                </section>
-                            ) : (
-                                <section
-                                    aria-label="Staff members list"
-                                    className="grid grid-cols-1 items-stretch gap-5 sm:grid-cols-2 xl:grid-cols-3 xl:gap-6 2xl:gap-7"
-                                >
-                                    {filteredStaff.map((membership) => (
-                                        <StaffCard
-                                            key={membership.id}
-                                            membership={membership}
-                                            onViewDetails={setSelectedStaffId}
-                                            onToggleStatus={handleToggleStatus}
-                                            onRemove={handleRemoveStaff}
-                                            isUpdating={
-                                                updatingStaffId === membership.id
-                                            }
-                                            isRemoving={
-                                                isRemovingStaff &&
-                                                staffToRemove?.id === membership.id
-                                            }
-                                        />
-                                    ))}
-                                </section>
-                            )}
-                        </>
+                        <section
+                            aria-label="Staff members list"
+                            className="grid grid-cols-1 items-stretch gap-5 sm:grid-cols-2 xl:grid-cols-3 xl:gap-6 2xl:gap-7"
+                        >
+                            {filteredStaff.map((membership) => (
+                                <StaffCard
+                                    key={membership.id}
+                                    membership={membership}
+                                    onViewDetails={setSelectedStaffId}
+                                    onToggleStatus={handleToggleStatus}
+                                    onRemove={handleRemoveStaff}
+                                    isUpdating={
+                                        updatingStaffId === membership.id
+                                    }
+                                    isRemoving={
+                                        isRemovingStaff &&
+                                        staffToRemove?.id === membership.id
+                                    }
+                                />
+                            ))}
+                        </section>
                     )}
 
                     <p className="mt-8 text-center text-xs leading-5 text-[#829184]">
